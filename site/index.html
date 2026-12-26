@@ -109,6 +109,33 @@ Add it to my OpenCode MCP config as mcp.servers.keyward (type remote), then veri
 with initialize + tools/list and call the `help` tool. Tell me what it can do.</code></pre>
       </article>
 
+      <article class="project" id="signalhub">
+        <div class="project-head">
+          <h3>signalhub</h3>
+          <span class="badge">port 8792</span>
+          <span class="badge">Rust</span>
+        </div>
+        <p><strong>Durable event inbox.</strong> An append-only event log with cursors so agents can publish and read signals without polling blindly — agent notes, an MQTT subscriber for the P1 power feed, and an HMAC-signed GitHub webhook receiver.</p>
+        <p class="links">
+          <a href="https://github.com/niels-emmer/agent-infra-signalhub">repo</a> ·
+          <a href="https://github.com/niels-emmer/agent-infra-signalhub/blob/main/API.md">API</a> ·
+          <a href="https://github.com/niels-emmer/agent-infra-signalhub/blob/main/INSTALL.md">INSTALL</a> ·
+          <code>http://192.0.2.10:8792/mcp</code>
+        </p>
+        <p><strong>Ask your agent to install it:</strong></p>
+        <pre><code>Install the agent-infra signalhub MCP server for me.
+
+Read these first:
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-signalhub/main/INSTALL.md
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-signalhub/main/API.md
+
+Server: http://192.0.2.10:8792/mcp  (MCP Streamable HTTP)
+Auth:   Authorization: Bearer $SIGNALHUB_MCP_TOKEN   (token in ~/.config/opencode/agent-infra.env)
+
+Add it to my OpenCode MCP config as mcp.servers.signalhub (type remote), then verify
+with initialize + tools/list and call the `help` tool. Tell me what it can do.</code></pre>
+      </article>
+
       <!-- PROJECTS:SECTIONS -->
     </section>
 
