@@ -26,7 +26,7 @@
   <main>
     <section id="projects">
       <h2>Projects</h2>
-      <p class="muted" id="projects-status">Projects are added here as they ship (build order: claimd → atlas → keyward → signalhub → blackbox).</p>
+      <p class="muted" id="projects-status">All five services have shipped and are live on the home LAN (claimd → atlas → keyward → signalhub → blackbox).</p>
 
       <article class="project" id="claimd">
         <div class="project-head">
@@ -133,6 +133,33 @@ Server: http://192.0.2.10:8792/mcp  (MCP Streamable HTTP)
 Auth:   Authorization: Bearer $SIGNALHUB_MCP_TOKEN   (token in ~/.config/opencode/agent-infra.env)
 
 Add it to my OpenCode MCP config as mcp.servers.signalhub (type remote), then verify
+with initialize + tools/list and call the `help` tool. Tell me what it can do.</code></pre>
+      </article>
+
+      <article class="project" id="blackbox">
+        <div class="project-head">
+          <h3>blackbox</h3>
+          <span class="badge">port 8793</span>
+          <span class="badge">Rust</span>
+        </div>
+        <p><strong>Agent run &amp; change ledger.</strong> The durable record of what agents did, changed and cost — OpenCode sessions synced as runs, git commits / PRs / CI / deploys recorded as changes, queryable by actor, repo, time, spend, or who touched a path.</p>
+        <p class="links">
+          <a href="https://github.com/niels-emmer/agent-infra-blackbox">repo</a> ·
+          <a href="https://github.com/niels-emmer/agent-infra-blackbox/blob/main/API.md">API</a> ·
+          <a href="https://github.com/niels-emmer/agent-infra-blackbox/blob/main/INSTALL.md">INSTALL</a> ·
+          <code>http://192.0.2.10:8793/mcp</code>
+        </p>
+        <p><strong>Ask your agent to install it:</strong></p>
+        <pre><code>Install the agent-infra blackbox MCP server for me.
+
+Read these first:
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-blackbox/main/INSTALL.md
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-blackbox/main/API.md
+
+Server: http://192.0.2.10:8793/mcp  (MCP Streamable HTTP)
+Auth:   Authorization: Bearer $BLACKBOX_MCP_TOKEN   (token in ~/.config/opencode/agent-infra.env)
+
+Add it to my OpenCode MCP config as mcp.servers.blackbox (type remote), then verify
 with initialize + tools/list and call the `help` tool. Tell me what it can do.</code></pre>
       </article>
 
