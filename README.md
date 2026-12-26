@@ -1,0 +1,62 @@
+# agent-infra
+
+Agent-facing infrastructure for the home LAN: five small Rust MCP services that do the work **agents** need to do safely — coordinate shared resources, discover services, broker credentials, ferry events, and keep an audit trail.
+
+Built for the OpenCode coding environment and the NanoClaw agent team. Nobody opens a UI: every service is an MCP server over Streamable HTTP plus an OpenAPI-described HTTP API, LAN-only and bearer-token protected.
+
+**Website:** <https://niels-emmer.github.io/agent-infra/>
+
+## The suite
+
+| Project | Port | What it does | Repo |
+| --- | --- | --- | --- |
+| **claimd** | 8789 | Claim & lease broker — mutual exclusion for repos, ports, stacks, devices | <https://github.com/niels-emmer/agent-infra-claimd> |
+| **atlas** | 8790 | Service catalogue + health oracle — what exists, where, is it up | <https://github.com/niels-emmer/agent-infra-atlas> |
+| **keyward** | 8791 | Capability gateway — one front door to the sibling MCP servers, tokens injected server-side | <https://github.com/niels-emmer/agent-infra-keyward> |
+| **signalhub** | 8792 | Durable event inbox — MQTT + GitHub + agent events with cursors | <https://github.com/niels-emmer/agent-infra-signalhub> |
+| **blackbox** | 8793 | Agent run & change ledger — what agents did, changed, cost | <https://github.com/niels-emmer/agent-infra-blackbox> |
+
+## Shared conventions
+
+Every service follows the same shape (see [docs/CONVENTIONS.md](docs/CONVENTIONS.md)):
+
+- `GET /healthz` → `{ "status": "ok", "version": "…", "uptime_s": N }` — the only unauthenticated path.
+- `POST /mcp` — MCP Streamable HTTP (stateless JSON-RPC 2.0), bearer token.
+- `GET /openapi.json` — OpenAPI 3.1 with `x-mcp-tools` (bearer token).
+- `Authorization: Bearer <token>`; server reads `MCP_TOKEN_FILE` (wins) or `MCP_TOKEN`, fail-closed.
+- LAN-only host binding, non-root read-only container, own Docker network.
+- Same `INSTALL.md` "ask your agent to install it" prompt on every repo and on the site.
+
+Shared Rust crate: [`kit/`](kit) (`agent-infra-kit`) — axum + rmcp + rusqlite scaffold.
+
+## How to ask your agent to install a service
+
+Each project page on the [website](https://niels-emmer.github.io/agent-infra/) and each repo's `INSTALL.md` carries a copy-paste prompt. The shape is:
+
+```
+Install the agent-infra <Name> MCP server for me.
+
+Read these first:
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-<name>/main/INSTALL.md
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-<name>/main/API.md
+
+Server: http://192.168.101.252:<port>/mcp  (MCP Streamable HTTP)
+Auth:   Authorization: Bearer $<NAME>_MCP_TOKEN   (token in ~/.config/opencode/agent-infra.env)
+
+Add it to my OpenCode MCP config as mcp.servers.<name> (type remote), then verify
+with initialize + tools/list and call the `help` tool. Tell me what it can do.
+```
+
+## Development
+
+```sh
+cd kit && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
+```
+
+## Plan
+
+The build plan and settled decisions: [docs/PLAN.md](docs/PLAN.md).
+
+## License
+
+MIT — see [LICENSE](LICENSE).

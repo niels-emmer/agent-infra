@@ -1,0 +1,40 @@
+# agent-infra — working contract
+
+Umbrella repo for the `agent-infra` suite: the public website (`site/`), the shared Rust crate `agent-infra-kit` (`kit/`), shared conventions (`docs/CONVENTIONS.md`) and the build plan (`docs/PLAN.md`).
+
+The five services live in their own repos (`niels-emmer/agent-infra-{claimd,atlas,keyward,signalhub,blackbox}`) and depend on the kit by pinned git tag.
+
+## Commands
+
+```sh
+cd kit
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+cargo build --release --locked
+```
+
+CI runs the same on push to `main` and PRs (`.github/workflows/ci.yml`). Pages deploys `site/` (`.github/workflows/pages.yml`).
+
+## Architecture map
+
+- `kit/` — shared crate `agent-infra-kit`: token loading/compare (`token`), bearer + security-header/health helpers + graceful shutdown (`http`), MCP tool/result/args helpers (`mcp`, `args`), OpenAPI builder with `x-mcp-tools` (`openapi`), SQLite wrapper + migrations (`sqlite`), logging/healthcheck/env helpers (`cli`), optional MCP HTTP client behind feature `client` (`mcp_client`).
+- `site/index.html`, `site/styles.css` — the single-page showcase (static, no build). One section per project, added as each project ships.
+- `docs/PLAN.md` — the authoritative build plan and settled decisions.
+- `docs/CONVENTIONS.md` — the uniform conventions every service follows.
+- `docs/decision-log.md` — decisions for this repo.
+
+## Invariants / traps
+
+- **Never change `notes/...` gbrain page links here** — not relevant. Keep this repo secret-free: no tokens, no `.env`, no personal data beyond public project text.
+- Kit version bumps require a new `kit-vX.Y.Z` tag and a dependency bump in each service that needs it.
+- Every service repo mirrors `CONVENTIONS.md`; update this repo and the convention copy together.
+- Pages workflow needs `actions: read` in permissions (deploy-pages lists the artifact through the Actions API — see doom4cyd's pages.yml comment).
+- Website is static HTML/CSS; no external fonts/JS. Keep it accessible and honest.
+- The kit's `MCP_TOKEN_FILE` must win over `MCP_TOKEN`; never log secret values or Authorization headers.
+- Commit bodies for non-trivial changes carry `[ai]` + the lifecycle report. Repo-local git identity: `Niels Emmer <80741632+niels-emmer@users.noreply.github.com>`.
+
+## Pointers
+
+- Plan: `docs/PLAN.md` · Conventions: `docs/CONVENTIONS.md` · Decisions: `docs/decision-log.md`
+- gbrain: `notes/agent-infra-plan`, `notes/agent-infra-build-log`, `notes/home-lan-services`
