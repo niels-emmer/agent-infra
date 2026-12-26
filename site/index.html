@@ -26,7 +26,35 @@
   <main>
     <section id="projects">
       <h2>Projects</h2>
-      <p class="muted" id="projects-status">Projects are added here as they ship: <strong>claimd</strong> → <strong>atlas</strong> → <strong>keyward</strong> → <strong>signalhub</strong> → <strong>blackbox</strong>.</p>
+      <p class="muted" id="projects-status">Projects are added here as they ship (build order: claimd → atlas → keyward → signalhub → blackbox).</p>
+
+      <article class="project" id="claimd">
+        <div class="project-head">
+          <h3>claimd</h3>
+          <span class="badge">port 8789</span>
+          <span class="badge">Rust</span>
+        </div>
+        <p><strong>Claim &amp; lease broker.</strong> TTL-bounded leases give parallel OpenCode sessions and NanoClaw agents mutual exclusion on repos, branches, ports, stacks, devices and databases — claim before you edit or deploy, renew while you work, release when done.</p>
+        <p class="links">
+          <a href="https://github.com/niels-emmer/agent-infra-claimd">repo</a> ·
+          <a href="https://github.com/niels-emmer/agent-infra-claimd/blob/main/API.md">API</a> ·
+          <a href="https://github.com/niels-emmer/agent-infra-claimd/blob/main/INSTALL.md">INSTALL</a> ·
+          <code>http://192.0.2.10:8789/mcp</code>
+        </p>
+        <p><strong>Ask your agent to install it:</strong></p>
+        <pre><code>Install the agent-infra claimd MCP server for me.
+
+Read these first:
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-claimd/main/INSTALL.md
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-claimd/main/API.md
+
+Server: http://192.0.2.10:8789/mcp  (MCP Streamable HTTP)
+Auth:   Authorization: Bearer $CLAIMD_MCP_TOKEN   (token in ~/.config/opencode/agent-infra.env)
+
+Add it to my OpenCode MCP config as mcp.servers.claimd (type remote), then verify
+with initialize + tools/list and call the `help` tool. Tell me what it can do.</code></pre>
+      </article>
+
       <!-- PROJECTS:SECTIONS -->
     </section>
 
