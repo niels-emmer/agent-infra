@@ -50,3 +50,10 @@
 
 - **Decision:** gbrain build-log page + CYD panel presence/rows + ntfy on milestones/blockers.
 - **Why:** user choice; aligns with the CYD desk-panel rules and gbrain memory conventions.
+
+## 2026-12-26 — final phase: NanoClaw registration, environment snapshot, verification
+
+- **NanoClaw (workstation, group Marvin / agent-dm):** all five services are registered as SSE-free **stdio bridges**, not the plain `type: http` entries the plan sketched. Reason: the group container runs opencode 1.4.17, which keys remote MCP `Authorization` headers per host — two remote servers on 192.0.2.10 collide (the second receives the first's / dendrite-admin's bearer token; documented in the environment conventions). One generic bridge `groups/agent-dm/scripts/agent-infra-mcp-stdio.mjs` (env `AGENT_INFRA_MCP_NAME`, `AGENT_INFRA_MCP_URL`, `AGENT_INFRA_MCP_TOKEN`, `NO_PROXY=192.0.2.10`) plus `<name>.token` files (0600) mirrors the working browser-qa-mcp bridge. Entries were added to the NanoClaw DB via `ncl groups config add-mcp-server` (command `node`) and `container.json` was regenerated from the DB (backup `container.json.bak-2026-12-26`). Verified from inside the running container that all five bridges connect; config takes effect at the next group restart / session start (live container not restarted).
+- **environment.json:** repaired a JSON syntax break (four entries written as `"key": "value"` inside an array) and added `services.agent-infra-{claimd,atlas,keyward,signalhub,blackbox}`.
+- **Suite verification (2026-12-26):** all five `/healthz` 200, `/mcp` 401 (no/wrong token), `/openapi.json` 401/200, tool counts 7/7/30/6/7, one real tool call per service (incl. keyward proxy), LAN-only listeners, hardened containers, six public repos CI green, site 200 with 5 sections. Server disk 96% (3.9 GB free) — prune images.
+- **Follow-ups:** expose SignalHub GitHub webhook via NPM; wire Keyward beyond the suite; Blackbox NanoClaw session ingest (v1.1); prune server docker images.
