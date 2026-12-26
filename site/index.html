@@ -55,6 +55,33 @@ Add it to my OpenCode MCP config as mcp.servers.claimd (type remote), then verif
 with initialize + tools/list and call the `help` tool. Tell me what it can do.</code></pre>
       </article>
 
+      <article class="project" id="atlas">
+        <div class="project-head">
+          <h3>atlas</h3>
+          <span class="badge">port 8790</span>
+          <span class="badge">Rust</span>
+        </div>
+        <p><strong>Service catalogue &amp; health oracle.</strong> Answers what exists on the LAN, where it is, how to call it and whether it is up. Auto-discovers running Docker containers (through a GET-only socket proxy) and nginx-proxy-manager hosts, plus manual registrations; health-probes entries; keeps a change log; resolves domains.</p>
+        <p class="links">
+          <a href="https://github.com/niels-emmer/agent-infra-atlas">repo</a> ·
+          <a href="https://github.com/niels-emmer/agent-infra-atlas/blob/main/API.md">API</a> ·
+          <a href="https://github.com/niels-emmer/agent-infra-atlas/blob/main/INSTALL.md">INSTALL</a> ·
+          <code>http://192.0.2.10:8790/mcp</code>
+        </p>
+        <p><strong>Ask your agent to install it:</strong></p>
+        <pre><code>Install the agent-infra atlas MCP server for me.
+
+Read these first:
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-atlas/main/INSTALL.md
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-atlas/main/API.md
+
+Server: http://192.0.2.10:8790/mcp  (MCP Streamable HTTP)
+Auth:   Authorization: Bearer $ATLAS_MCP_TOKEN   (token in ~/.config/opencode/agent-infra.env)
+
+Add it to my OpenCode MCP config as mcp.servers.atlas (type remote), then verify
+with initialize + tools/list and call the `help` tool. Tell me what it can do.</code></pre>
+      </article>
+
       <!-- PROJECTS:SECTIONS -->
     </section>
 
