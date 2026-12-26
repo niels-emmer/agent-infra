@@ -1,0 +1,52 @@
+# Decision log — agent-infra
+
+## 2026-12-26 — suite created
+
+- **Decision:** build five separate Rust MCP services (claimd, atlas, keyward, signalhub, blackbox) in their own repos instead of one monolith.
+- **Why:** each has distinct lifecycle, data store and audience; one repo per service keeps commits, CI and release gates independent, as required. Shared behaviour lives in a single crate (`agent-infra-kit`) pinned by git tag.
+- **Rejected:** a monorepo with five binaries (heavier CI, all-or-nothing releases).
+- **Rejected:** Python/Node for the daemons — Rust gives small containers and reuses the existing `mcp-todolist` rmcp/axum/rusqlite pattern. (`browser-qa-mcp` is Node because Playwright is the right tool there; it is not part of this suite.)
+
+## 2026-12-26 — naming and website
+
+- **Decision:** repos `agent-infra-<name>`, suite/site repo `agent-infra`, site at <https://niels-emmer.github.io/agent-infra/>.
+- **Why:** user choice (`agent-infra-` prefix; `lan-` rejected). A project Pages repo keeps the personal `niels-emmer.github.io` landing page untouched.
+- **Rejected:** publishing into the personal site; a site-only repo.
+
+## 2026-12-26 — auth model
+
+- **Decision:** per-service bearer token (`MCP_TOKEN_FILE` wins, else `MCP_TOKEN`; fail-closed), client env `<NAME>_MCP_TOKEN` in `~/.config/opencode/agent-infra.env`.
+- **Why:** matches `browser-qa-mcp`, `hamcp` and `mcp-todolist`; least privilege per service; Keyward can later front them for capability-scoped tokens.
+- **Rejected:** one shared suite token (weaker isolation); building auth on Keyward from day one.
+
+## 2026-12-26 — hosting and exposure
+
+- **Decision:** all five on `server` (192.0.2.10), LAN-IP-only host binds on ports 8789–8793, own Docker networks, no nginx-proxy-manager/public exposure.
+- **Why:** matches the existing MCP servers (LAN-only), avoids accidental internet exposure; agents on Mac + workstation reach the server over the LAN.
+- **Note:** port 8788 is taken by the separate `browser-qa-mcp`; 8787 is workstation's `nanoclaw-cyd-monitor`.
+
+## 2026-12-26 — website tech
+
+- **Decision:** hand-written static HTML/CSS (`site/index.html`, `site/styles.css`) deployed by GitHub Actions Pages.
+- **Why:** no build step, fast, honouring the "one page describing each" scope; matches the portfolio's static-pages preference.
+- **Rejected:** mdBook, Astro.
+
+## 2026-12-26 — integration boundary
+
+- **Decision:** standalone repos; read-only reads of server metadata (docker via restricted socket-proxy, nginx-proxy-manager SQLite snapshot, MQTT subscribe) are allowed; no edits to existing services/repos. Agent-config registration and gbrain/environment updates are part of "done".
+- **Why:** keeps blast radius small during an unattended multi-project build; user choice.
+
+## 2026-12-26 — build/execution order and unattended rule
+
+- **Decision:** build claimd → atlas → keyward → signalhub → blackbox; after the plan the same session executes the whole plan unattended without asking, stopping only on a blocking failure or a genuine fork. Public MIT repos are created and pushed after gates pass without a per-repo confirmation.
+- **Why:** user choice in the grilling rounds.
+
+## 2026-12-26 — public repo + licence
+
+- **Decision:** every repo public under `niels-emmer`, MIT licence, `main` branch; tag `v0.1.0` + GitHub release per project.
+- **Why:** existing public repos (mcp-todolist, protonbridge-mcp, dendrite-admin-mcp) are MIT.
+
+## 2026-12-26 — progress reporting
+
+- **Decision:** gbrain build-log page + CYD panel presence/rows + ntfy on milestones/blockers.
+- **Why:** user choice; aligns with the CYD desk-panel rules and gbrain memory conventions.
