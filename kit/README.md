@@ -3,9 +3,9 @@
 Shared Rust scaffold for the [`agent-infra`](https://github.com/niels-emmer/agent-infra) MCP services. Pinned by git tag.
 
 ```toml
-agent-infra-kit = { git = "https://github.com/niels-emmer/agent-infra", tag = "kit-v0.1.0" }
+agent-infra-kit = { git = "https://github.com/niels-emmer/agent-infra", tag = "kit-v0.1.1" }
 # Keyward also enables the optional MCP client:
-# agent-infra-kit = { git = "...", tag = "kit-v0.1.0", features = ["client"] }
+# agent-infra-kit = { git = "...", tag = "kit-v0.1.1", features = ["client"] }
 ```
 
 ## Modules
@@ -18,6 +18,7 @@ agent-infra-kit = { git = "https://github.com/niels-emmer/agent-infra", tag = "k
 | `args` | `require_str`, `opt_str`, `require_u64`, `opt_u64`, `opt_bool`, `opt_string_list` (typed errors). |
 | `openapi` | `build_openapi(name, version, description, public_base_url, &tools, extra_paths)` → OpenAPI 3.1 + `x-mcp-tools`. |
 | `sqlite` | `Db::open(path)` (WAL/foreign keys/busy timeout), `Db::with(|conn| …)`, `Db::migrate(&[…])`, `Db::integrity_check()`. |
+| `simple_http` | `request(method, url, token, body)` — blocking plain-HTTP JSON client (LAN) for CLI subcommands; returns `{status, body, text}`. |
 | `cli` | `init_logging(filter)` (JSON logs), `env_or`, `port`, `bind_host`, `public_base_url`, `healthcheck(port)` (loopback `/healthz`), `now_epoch`, `now_rfc3339`. |
 | `mcp_client` (feature `client`) | `McpClient::new(url, token)`, `.initialize()`, `.list_tools()`, `.call_tool(name, args)` over Streamable HTTP (JSON or SSE). |
 

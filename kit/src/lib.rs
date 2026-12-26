@@ -15,6 +15,7 @@
 //! - [`sqlite`] — small rusqlite wrapper (WAL, foreign keys, migrations).
 //! - [`cli`] — JSON logging, env helpers and the loopback healthcheck probe.
 //! - [`mcp_client`] (feature `client`) — minimal Streamable-HTTP MCP client.
+//! - [`simple_http`] — dependency-free blocking HTTP JSON client for CLI subcommands.
 
 pub mod args;
 pub mod cli;
@@ -23,5 +24,6 @@ pub mod mcp;
 #[cfg(feature = "client")]
 pub mod mcp_client;
 pub mod openapi;
+pub mod simple_http;
 pub mod sqlite;
 pub mod token;
