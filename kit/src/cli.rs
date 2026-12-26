@@ -67,14 +67,12 @@ pub fn healthcheck(port: u16) -> Result<()> {
     }
 }
 
-/// Current Unix time in seconds.
+/// Current Unix time in seconds (standard library only; no chrono dependency).
 pub fn now_epoch() -> i64 {
-    chrono::Utc::now().timestamp()
-}
-
-/// Current time as RFC3339.
-pub fn now_rfc3339() -> String {
-    chrono::Utc::now().to_rfc3339()
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
 }
 
 #[cfg(test)]
