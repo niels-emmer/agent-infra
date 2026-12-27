@@ -15,7 +15,7 @@ Placeholders: `server` is your Linux host, `deploy` its deploy user, and `192.0.
 | blackbox | `niels-emmer/agent-infra-blackbox` | 8793 | `BLACKBOX_MCP_TOKEN` | `blackbox` |
 | browser-qa-mcp | `niels-emmer/browser-qa-mcp` | 8788 | `BROWSERQA_MCP_TOKEN` (in `~/.config/opencode/browserqa.env`) | `browser-qa-mcp` |
 
-Binary = project name. Docker image + container = `agent-infra-<name>`. Host deploy dir = `/home/deploy/docker/agent-infra-<name>`. Host port bind = `"192.0.2.10:${PORT:-<port>}:<port>"` (LAN IP only; never `0.0.0.0`).
+Binary = project name. Docker image + container = `agent-infra-<name>`. Host deploy dir = `/home/deploy/docker/agent-infra-<name>`. Host port bind = `"${LAN_IP:?set LAN_IP in .env}:${PORT:-<port>}:<port>"` (`LAN_IP` is the host LAN address in `.env`; never `0.0.0.0`).
 
 `browser-qa-mcp` (port 8788) is the **sixth member** of the suite. It predates the suite and is the documented exception: TypeScript/Node + Playwright, no Rust kit, container/image/network named `browser-qa-mcp` / `browser-qa-mcp:latest` / `browser-qa-net` and deploy dir `/home/deploy/docker/browser-qa-mcp` (the `agent-infra-` prefix was not retrofitted). It follows the HTTP, auth, MCP, container and docs contract below.
 
@@ -60,7 +60,7 @@ Modules: `config`/`cli` (env, logging JSON, healthcheck, shutdown), `token` (loa
 
 ## Tokens & client config
 
-- Host `.env` (0600, gitignored, never rsynced): `MCP_TOKEN=<64 hex>`, `PORT=<port>`, `PUBLIC_BASE_URL=http://192.0.2.10:<port>`, project extras.
+- Host `.env` (0600, gitignored, never rsynced): `MCP_TOKEN=<64 hex>`, `LAN_IP=<host LAN IP>`, `PORT=<port>`, `PUBLIC_BASE_URL=http://192.0.2.10:<port>`, project extras.
 - Client tokens: `~/.config/opencode/agent-infra.env` (`<NAME>_MCP_TOKEN=…`), mode 600, sourced by `~/.zshenv` (guarded `set -a; . …; set +a`).
 - `opencode.json` → `mcp.servers.<name>`: `{"type":"remote","url":"http://192.0.2.10:<port>/mcp","headers":{"Authorization":"Bearer {env:<NAME>_MCP_TOKEN>"},"disabled":false}`.
 - Do **not** `opencode service restart` during a live orchestrator session (kills sessions). Verification is via curl; registration applies on next service start.
@@ -69,7 +69,7 @@ Modules: `config`/`cli` (env, logging JSON, healthcheck, shutdown), `token` (loa
 ## Container & deploy
 
 - Multi-stage Dockerfile: `rust:<pinned>-slim-bookworm` builder → `debian:bookworm-slim` runtime + ca-certificates; non-root uid/gid 10001; `HEALTHCHECK` → `<name> healthcheck`.
-- `docker-compose.yml`: `image: agent-infra-<name>:latest`, `container_name: agent-infra-<name>`, `restart: unless-stopped`, `env_file: .env`, `ports: "192.0.2.10:${PORT:-<port>}:<port>"`, `read_only: true`, `tmpfs: /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777`, `cap_drop: [ALL]`, `security_opt: [no-new-privileges:true]`, `mem_limit` / `pids_limit` / `cpus`, own bridge network, logging json-file 10m×3, optional named volume `/data`.
+- `docker-compose.yml`: `image: agent-infra-<name>:latest`, `container_name: agent-infra-<name>`, `restart: unless-stopped`, `env_file: .env`, `ports: "${LAN_IP:?set LAN_IP in .env}:${PORT:-<port>}:<port>"`, `read_only: true`, `tmpfs: /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777`, `cap_drop: [ALL]`, `security_opt: [no-new-privileges:true]`, `mem_limit` / `pids_limit` / `cpus`, own bridge network, logging json-file 10m×3, optional named volume `/data`.
 - Server has no npm/GitHub registry access: build on the Mac `docker buildx build --platform linux/amd64 -t agent-infra-<name>:latest --load .`, `docker save | gzip`, rsync to `/home/deploy/docker/agent-infra-<name>/`, `docker load`, `docker compose up -d --no-build`. Check disk first (keep ≥1.5 GB free). Keep previous image id.
 - rsync excludes `.git`, `target`, `.env`, `.env.*`, tests/coverage; includes `.env.example`; never overwrite the existing host `.env`.
 
