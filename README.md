@@ -1,6 +1,6 @@
 # agent-infra
 
-Agent-facing infrastructure for the home LAN: five small Rust MCP services that do the work **agents** need to do safely — coordinate shared resources, discover services, broker credentials, ferry events, and keep an audit trail — plus the shared browser QA service that predates them (the sixth member, TypeScript).
+Agent-facing infrastructure for a self-hosted LAN: five small Rust MCP services that do the work **agents** need to do safely — coordinate shared resources, discover services, broker credentials, ferry events, and keep an audit trail — plus the shared browser QA service that predates them (the sixth member, TypeScript).
 
 Built for the OpenCode coding environment and the NanoClaw agent team. Nobody opens a UI: every service is an MCP server over Streamable HTTP plus an OpenAPI-described HTTP API, LAN-only and bearer-token protected.
 
@@ -32,7 +32,7 @@ Shared Rust crate: [`kit/`](kit) (`agent-infra-kit`) — axum + rmcp + rusqlite 
 
 ## How to ask your agent to install a service
 
-Each project page on the [website](https://niels-emmer.github.io/agent-infra/) and each repo's `INSTALL.md` carries a copy-paste prompt. browser-qa-mcp uses the same prompt with its own token env (`BROWSERQA_MCP_TOKEN` in `~/.config/opencode/browserqa.env`). The shape is:
+Each project page on the [website](https://niels-emmer.github.io/agent-infra/) and each repo's `INSTALL.md` carries a copy-paste prompt. browser-qa-mcp uses the same prompt with its own token env (`BROWSERQA_MCP_TOKEN` in `~/.config/opencode/browserqa.env`). The shape is (the addresses use `192.0.2.10` as a placeholder for your server's LAN IP):
 
 ```
 Install the agent-infra <Name> MCP server for me.

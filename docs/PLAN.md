@@ -14,7 +14,7 @@ Everything here was agreed in the grilling rounds (2026-12-26). `browser-qa-mcp`
 ### Amendment — 2026-12-27: browser-qa-mcp joins the suite
 
 `browser-qa-mcp` (pre-existing shared headless-browser QA service, port 8788, `niels-emmer/browser-qa-mcp`, TypeScript/Node + Playwright, no Rust kit) is now the sixth member of `agent-infra`:
-- it satisfies the suite's purpose (a shared capability served to agents over MCP on the home LAN) and its operational contract (`/healthz` open, `/mcp` bearer, `/openapi.json`, fail-closed token, LAN-only hardened container, threat model, docs);
+- it satisfies the suite's purpose (a shared capability served to agents over MCP on a private LAN) and its operational contract (`/healthz` open, `/mcp` bearer, `/openapi.json`, fail-closed token, LAN-only hardened container, threat model, docs);
 - it is the documented exception on stack (TypeScript, no `agent-infra-kit`) and on naming (repo/container/network/deploy dir keep the `browser-qa-mcp` name; token `BROWSERQA_MCP_TOKEN` in `~/.config/opencode/browserqa.env`; opencode key `browser-qa-mcp`); local folder is `~/repositories/agent-infra-browser-qa-mcp`;
 - site section added (TypeScript badge), `INSTALL.md` added to the repo, listed in the README/CONVENTIONS tables. Keyward still fronts only the four Rust siblings.
 

@@ -69,3 +69,8 @@
 - **Not changed on purpose:** the GitHub repo name (`niels-emmer/browser-qa-mcp`), container/image/network/deploy-dir names, opencode key, token env var and token file — renaming them would break existing links and registrations for no operational gain. `gh repo rename agent-infra-browser-qa-mcp` is a one-command follow-up if the prefix is wanted (GitHub redirects the old URL).
 - **Not done (follow-ups):** keyward does not front browser-qa-mcp (it fronts the four Rust siblings); atlas still catalogues it from Docker discovery only (no manual MCP entry with repo_url); the repo has no git tag/release yet (package.json is 0.1.0).
 
+## 2026-12-27 — docs and site generalized for public consumption
+
+- **Decision:** replace environment-specific identifiers across the public docs, site, code defaults and git history with neutral placeholders (`server`, `workstation`, `deploy`, `192.0.2.10`, `192.168.0.0/16`); keep the public GitHub handle and site URLs.
+- **Why:** the README, site and history had been published with internal LAN addresses, hostnames and usernames.
+- **Note:** published history, tags, stale workflow artifacts and caches were rewritten/removed so the old values no longer resolve on GitHub.

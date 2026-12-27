@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>agent-infra — infrastructure for agents</title>
-  <meta name="description" content="agent-infra: six small self-hosted MCP services for the home LAN — claim & lease broker, service catalogue, capability gateway, event inbox, agent run ledger and a shared browser QA service.">
+  <meta name="description" content="agent-infra: six small self-hosted MCP services for a private LAN — claim & lease broker, service catalogue, capability gateway, event inbox, agent run ledger and a shared browser QA service.">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -14,7 +14,7 @@
     <p class="lede">
       Five small, self-hosted Rust MCP services — plus the shared browser QA service that predates
       them — that let the OpenCode coding environment and the NanoClaw agent team coordinate,
-      discover, authenticate, listen, remember and verify web pages — over the home LAN,
+      discover, authenticate, listen, remember and verify web pages — over a private LAN,
       agent-first, no UI.
     </p>
     <p class="meta">
@@ -27,7 +27,8 @@
   <main>
     <section id="projects">
       <h2>Projects</h2>
-      <p class="muted" id="projects-status">All six services are live on the home LAN: the five Rust services (claimd → atlas → keyward → signalhub → blackbox) and the shared browser QA service (browser-qa-mcp, TypeScript).</p>
+      <p class="muted" id="projects-status">All six services run on a private LAN: the five Rust services (claimd → atlas → keyward → signalhub → blackbox) and the shared browser QA service (browser-qa-mcp, TypeScript).</p>
+      <p class="muted">Examples below use <code>192.0.2.10</code> as an example server address — replace it with your server's LAN IP.</p>
 
       <article class="project" id="claimd">
         <div class="project-head">
@@ -211,7 +212,7 @@ with initialize + tools/list and call inspect_page on a page. Tell me what it ca
         </li>
         <li>
           <h3>LAN-only, hardened</h3>
-          <p>Bound to the server LAN IP, own Docker network, non-root read-only container, all capabilities dropped, no public exposure.</p>
+          <p>Bound to a single LAN IP, own Docker network, non-root read-only container, all capabilities dropped, no public exposure.</p>
         </li>
       </ul>
     </section>
@@ -234,7 +235,7 @@ with initialize + tools/list and call the `help` tool. Tell me what it can do.</
   </main>
 
   <footer>
-    <p>agent-infra — MIT licensed · built on the server (192.0.2.10) · agent-first by design.</p>
+    <p>agent-infra — MIT licensed · self-hosted on a private LAN · agent-first by design.</p>
   </footer>
 </body>
 </html>

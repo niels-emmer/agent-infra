@@ -2,6 +2,8 @@
 
 Every service in the suite follows the same shape. Deviations must be documented in that repo's `docs/decision-log.md` and in its `API.md`.
 
+Placeholders: `server` is your Linux host, `deploy` its deploy user, and `192.0.2.10` / `192.0.2.0/24` are example addresses (RFC 5737 documentation range).
+
 ## Identity
 
 | Project | Repo | Port | Token env var | MCP server name / opencode key |
