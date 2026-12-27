@@ -179,32 +179,14 @@ section {
 }
 
 h2 {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
   margin: 0 0 1.25rem;
-  padding: 0.45rem 1rem 0.45rem 0.5rem;
+  padding: 0 0 0.55rem;
   font-size: 1.65rem;
   line-height: 1.15;
   font-weight: 800;
-  letter-spacing: 0.045em;
-  text-transform: uppercase;
+  letter-spacing: -0.015em;
   color: var(--fg);
-  background: linear-gradient(180deg, var(--card-top), var(--card));
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  box-shadow: var(--shadow);
-}
-
-/* Section icon: rescaled mascot, exactly the title's line height. */
-.h2-icon {
-  flex: 0 0 auto;
-  display: block;
-  height: 1.15em;
-  width: auto;
-  aspect-ratio: 1;
-  border-radius: 0.24em;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+  background: linear-gradient(90deg, var(--accent) 0%, var(--accent-2) 20%, transparent 100%) bottom / 100% 2px no-repeat;
 }
 
 h3 { margin: 0 0 0.4rem; font-size: 1.08rem; }
@@ -452,7 +434,7 @@ footer {
 
 @media (max-width: 560px) {
   .hero { padding-top: 1.5rem; }
-  h2 { font-size: 1.22rem; padding: 0.4rem 0.75rem 0.4rem 0.4rem; gap: 0.5rem; }
+  h2 { font-size: 1.22rem; padding: 0 0 0.45rem; }
   .banner { border-radius: 14px; margin-bottom: 1.5rem; }
   .project { padding: 1.25rem 1.15rem 1.15rem; }
   .project-icon { width: 2.4rem; height: 2.4rem; border-radius: 12px; }
