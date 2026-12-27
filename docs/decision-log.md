@@ -57,3 +57,15 @@
 - **environment.json:** repaired a JSON syntax break (four entries written as `"key": "value"` inside an array) and added `services.agent-infra-{claimd,atlas,keyward,signalhub,blackbox}`.
 - **Suite verification (2026-12-26):** all five `/healthz` 200, `/mcp` 401 (no/wrong token), `/openapi.json` 401/200, tool counts 7/7/30/6/7, one real tool call per service (incl. keyward proxy), LAN-only listeners, hardened containers, six public repos CI green, site 200 with 5 sections. Server disk 96% (3.9 GB free) — prune images.
 - **Follow-ups:** expose SignalHub GitHub webhook via NPM; wire Keyward beyond the suite; Blackbox NanoClaw session ingest (v1.1); prune server docker images.
+
+## 2026-12-27 — browser-qa-mcp joins the suite (sixth member)
+
+**Context:** the five Rust services shipped 2026-12-26. `browser-qa-mcp` (built the same day, before the suite) is a shared headless-browser QA MCP service on the same server, LAN-only, bearer-token, same `/healthz` + `/openapi.json` + `/mcp` surface, hardened container, with its own threat model and docs. The original grilling excluded it from the suite.
+
+**Decision:** add `browser-qa-mcp` as the **sixth member** of agent-infra, as a documented exception.
+- **Why it fits:** it is exactly the suite's purpose — infrastructure for agents, not people: a shared capability (verify web pages) served over the same MCP rail, on the same host, with the same auth and container posture. It is also the natural QA tool for the suite's own site.
+- **What differs (documented in CONVENTIONS):** TypeScript/Node 22 + Playwright instead of Rust; no `agent-infra-kit`; port 8788 (outside the 8789–8793 block); names stay `browser-qa-mcp` for repo, container, image, network and deploy dir; token env `BROWSERQA_MCP_TOKEN` stays in `~/.config/opencode/browserqa.env`; opencode key stays `browser-qa-mcp`; NanoClaw registration stays the stdio bridge `browserqa-mcp-stdio.mjs`.
+- **What changed:** local folder renamed `~/repositories/browser-qa-mcp` → `~/repositories/agent-infra-browser-qa-mcp`; `INSTALL.md` added to the repo (suite-style prompt) with README/AGENTS/CHANGELOG suite notes; suite README + CONVENTIONS identity table + PLAN amendment + this entry; site updated to six services with a browser-qa-mcp section (TypeScript badge, port 8788) and the lede/description/status wording changed from five to six.
+- **Not changed on purpose:** the GitHub repo name (`niels-emmer/browser-qa-mcp`), container/image/network/deploy-dir names, opencode key, token env var and token file — renaming them would break existing links and registrations for no operational gain. `gh repo rename agent-infra-browser-qa-mcp` is a one-command follow-up if the prefix is wanted (GitHub redirects the old URL).
+- **Not done (follow-ups):** keyward does not front browser-qa-mcp (it fronts the four Rust siblings); atlas still catalogues it from Docker discovery only (no manual MCP entry with repo_url); the repo has no git tag/release yet (package.json is 0.1.0).
+

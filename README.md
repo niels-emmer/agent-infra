@@ -1,6 +1,6 @@
 # agent-infra
 
-Agent-facing infrastructure for the home LAN: five small Rust MCP services that do the work **agents** need to do safely — coordinate shared resources, discover services, broker credentials, ferry events, and keep an audit trail.
+Agent-facing infrastructure for the home LAN: five small Rust MCP services that do the work **agents** need to do safely — coordinate shared resources, discover services, broker credentials, ferry events, and keep an audit trail — plus the shared browser QA service that predates them (the sixth member, TypeScript).
 
 Built for the OpenCode coding environment and the NanoClaw agent team. Nobody opens a UI: every service is an MCP server over Streamable HTTP plus an OpenAPI-described HTTP API, LAN-only and bearer-token protected.
 
@@ -15,6 +15,7 @@ Built for the OpenCode coding environment and the NanoClaw agent team. Nobody op
 | **keyward** | 8791 | Capability gateway — one front door to the sibling MCP servers, tokens injected server-side | <https://github.com/niels-emmer/agent-infra-keyward> |
 | **signalhub** | 8792 | Durable event inbox — MQTT + GitHub + agent events with cursors | <https://github.com/niels-emmer/agent-infra-signalhub> |
 | **blackbox** | 8793 | Agent run & change ledger — what agents did, changed, cost | <https://github.com/niels-emmer/agent-infra-blackbox> |
+| **browser-qa-mcp** | 8788 | Shared headless-browser QA — inspect pages, screenshots, a11y, JS eval, flows (TypeScript; predates the suite) | <https://github.com/niels-emmer/browser-qa-mcp> |
 
 ## Shared conventions
 
@@ -27,11 +28,11 @@ Every service follows the same shape (see [docs/CONVENTIONS.md](docs/CONVENTIONS
 - LAN-only host binding, non-root read-only container, own Docker network.
 - Same `INSTALL.md` "ask your agent to install it" prompt on every repo and on the site.
 
-Shared Rust crate: [`kit/`](kit) (`agent-infra-kit`) — axum + rmcp + rusqlite scaffold.
+Shared Rust crate: [`kit/`](kit) (`agent-infra-kit`) — axum + rmcp + rusqlite scaffold (used by the five Rust services; browser-qa-mcp is TypeScript/Node + Playwright and uses no kit, but follows the same HTTP/auth/container contract).
 
 ## How to ask your agent to install a service
 
-Each project page on the [website](https://niels-emmer.github.io/agent-infra/) and each repo's `INSTALL.md` carries a copy-paste prompt. The shape is:
+Each project page on the [website](https://niels-emmer.github.io/agent-infra/) and each repo's `INSTALL.md` carries a copy-paste prompt. browser-qa-mcp uses the same prompt with its own token env (`BROWSERQA_MCP_TOKEN` in `~/.config/opencode/browserqa.env`). The shape is:
 
 ```
 Install the agent-infra <Name> MCP server for me.

@@ -11,10 +11,11 @@ Every service in the suite follows the same shape. Deviations must be documented
 | keyward | `niels-emmer/agent-infra-keyward` | 8791 | `KEYWARD_MCP_TOKEN` | `keyward` |
 | signalhub | `niels-emmer/agent-infra-signalhub` | 8792 | `SIGNALHUB_MCP_TOKEN` | `signalhub` |
 | blackbox | `niels-emmer/agent-infra-blackbox` | 8793 | `BLACKBOX_MCP_TOKEN` | `blackbox` |
+| browser-qa-mcp | `niels-emmer/browser-qa-mcp` | 8788 | `BROWSERQA_MCP_TOKEN` (in `~/.config/opencode/browserqa.env`) | `browser-qa-mcp` |
 
 Binary = project name. Docker image + container = `agent-infra-<name>`. Host deploy dir = `/home/deploy/docker/agent-infra-<name>`. Host port bind = `"192.0.2.10:${PORT:-<port>}:<port>"` (LAN IP only; never `0.0.0.0`).
 
-`browser-qa-mcp` (port 8788) is a separate project and is not part of this suite.
+`browser-qa-mcp` (port 8788) is the **sixth member** of the suite. It predates the suite and is the documented exception: TypeScript/Node + Playwright, no Rust kit, container/image/network named `browser-qa-mcp` / `browser-qa-mcp:latest` / `browser-qa-net` and deploy dir `/home/deploy/docker/browser-qa-mcp` (the `agent-infra-` prefix was not retrofitted). It follows the HTTP, auth, MCP, container and docs contract below.
 
 ## HTTP surface (mirrors browser-qa-mcp)
 
