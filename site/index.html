@@ -20,9 +20,9 @@
   </svg>
 
   <header class="hero">
+    <p class="eyebrow">agent-infra</p>
     <img class="banner" src="agent-infra-banner.jpeg" width="920" height="516"
          alt="agent-infra — built for agents and claws: LAN-only, zero UI. Six services around a shared kit: claimd, atlas, keyward, signalhub, blackbox and browser-qa.">
-    <p class="eyebrow">agent-infra</p>
     <h1>Infrastructure for agents, not people.</h1>
     <p class="lede">
       Six small self-hosted MCP services — five in Rust, one in TypeScript — that give the OpenCode
@@ -40,7 +40,7 @@
 
   <main>
     <section id="projects">
-      <h2>Projects</h2>
+      <h2><img class="h2-icon" src="agent-infra-icon.jpeg" width="512" height="512" alt="">Projects</h2>
       <p class="section-intro" id="projects-intro">Six services that give agents the shared infrastructure a private LAN needs: a broker so parallel agents don&rsquo;t step on each other, a map of what exists and whether it&rsquo;s up, one gated front door with an audit trail, an inbox for events, a ledger of what agents did and cost, and a browser they can ask to check a page. Each is an MCP server over Streamable HTTP with a token-protected HTTP API.</p>
 
       <nav aria-label="Projects on this page">
@@ -246,7 +246,7 @@ with initialize + tools/list and call the `help` tool. Tell me what it can do.</
     </section>
 
     <section id="how-it-works">
-      <h2>How every service works</h2>
+      <h2><img class="h2-icon" src="agent-infra-icon.jpeg" width="512" height="512" alt="">How every service works</h2>
       <ul class="grid">
         <li>
           <h3>MCP over Streamable HTTP</h3>
@@ -268,7 +268,7 @@ with initialize + tools/list and call the `help` tool. Tell me what it can do.</
     </section>
 
     <section id="install">
-      <h2>Ask your agent to install a service</h2>
+      <h2><img class="h2-icon" src="agent-infra-icon.jpeg" width="512" height="512" alt="">Ask your agent to install a service</h2>
       <p>Each project card carries the exact prompt to paste to your coding agent. All six services share this shape, and every <code>INSTALL.md</code> also carries an <strong>Offboarding</strong> checklist — the mirror of these steps:</p>
       <pre><code>Install the agent-infra &lt;Name&gt; MCP server for me.
 
