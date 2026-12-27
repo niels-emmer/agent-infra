@@ -12,8 +12,8 @@
     <p class="eyebrow">agent-infra</p>
     <h1>Infrastructure for agents, not people.</h1>
     <p class="lede">
-      Five small, self-hosted Rust MCP services — plus the shared browser QA service that predates
-      them — that let the OpenCode coding environment and the NanoClaw agent team coordinate,
+      Five small, self-hosted Rust MCP services — plus the shared browser QA service (the suite's
+      TypeScript member) — that let the OpenCode coding environment and the NanoClaw agent team coordinate,
       discover, authenticate, listen, remember and verify web pages — over a private LAN,
       agent-first, no UI.
     </p>
@@ -168,28 +168,28 @@ with initialize + tools/list and call the `help` tool. Tell me what it can do.</
       <article class="project" id="browser-qa-mcp">
         <div class="project-head">
           <h3>browser-qa-mcp</h3>
-          <span class="badge">port 8788</span>
+          <span class="badge">port 8794</span>
           <span class="badge">TypeScript</span>
         </div>
-        <p><strong>Shared headless-browser QA.</strong> A stateless Chromium service so agents can verify web pages and UI changes — load a URL and get status, title, console errors and failed requests; take screenshots; run JavaScript; pull an accessibility snapshot; or drive a short click/fill flow. SSRF is held down by an egress proxy that enforces the URL policy on every request. Predates the suite and is the only non-Rust member, with the same LAN-only, bearer-token HTTP contract.</p>
+        <p><strong>Shared headless-browser QA.</strong> A stateless Chromium service so agents can verify web pages and UI changes — load a URL and get status, title, console errors and failed requests; take screenshots; run JavaScript; pull an accessibility snapshot; or drive a short click/fill flow. SSRF is held down by an egress proxy that enforces the URL policy on every request. The suite's TypeScript member (Node 22 + Playwright) — same LAN-only, bearer-token, <code>/healthz</code> + <code>/openapi.json</code> + <code>/mcp</code> contract, naming, onboarding and offboarding as the five Rust services.</p>
         <p class="links">
-          <a href="https://github.com/niels-emmer/browser-qa-mcp">repo</a> ·
-          <a href="https://github.com/niels-emmer/browser-qa-mcp/blob/main/API.md">API</a> ·
-          <a href="https://github.com/niels-emmer/browser-qa-mcp/blob/main/INSTALL.md">INSTALL</a> ·
-          <code>http://192.0.2.10:8788/mcp</code>
+          <a href="https://github.com/niels-emmer/agent-infra-browser-qa-mcp">repo</a> ·
+          <a href="https://github.com/niels-emmer/agent-infra-browser-qa-mcp/blob/main/API.md">API</a> ·
+          <a href="https://github.com/niels-emmer/agent-infra-browser-qa-mcp/blob/main/INSTALL.md">INSTALL</a> ·
+          <code>http://192.0.2.10:8794/mcp</code>
         </p>
         <p><strong>Ask your agent to install it:</strong></p>
-        <pre><code>Install the browser-qa-mcp MCP server for me.
+        <pre><code>Install the agent-infra browser-qa-mcp MCP server for me.
 
 Read these first:
-- https://raw.githubusercontent.com/niels-emmer/browser-qa-mcp/main/INSTALL.md
-- https://raw.githubusercontent.com/niels-emmer/browser-qa-mcp/main/API.md
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-browser-qa-mcp/main/INSTALL.md
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-browser-qa-mcp/main/API.md
 
-Server: http://192.0.2.10:8788/mcp  (MCP Streamable HTTP)
-Auth:   Authorization: Bearer $BROWSERQA_MCP_TOKEN   (token in ~/.config/opencode/browserqa.env)
+Server: http://192.0.2.10:8794/mcp  (MCP Streamable HTTP)
+Auth:   Authorization: Bearer $BROWSER_QA_MCP_TOKEN   (token in ~/.config/opencode/agent-infra.env)
 
 Add it to my OpenCode MCP config as mcp.servers.browser-qa-mcp (type remote), then verify
-with initialize + tools/list and call inspect_page on a page. Tell me what it can do.</code></pre>
+with initialize + tools/list and call the `help` tool. Tell me what it can do.</code></pre>
       </article>
 
       <!-- PROJECTS:SECTIONS -->
@@ -208,7 +208,7 @@ with initialize + tools/list and call inspect_page on a page. Tell me what it ca
         </li>
         <li>
           <h3>Bearer-token, fail-closed</h3>
-          <p><code>MCP_TOKEN_FILE</code> wins over <code>MCP_TOKEN</code>; no token, no start. Tokens live on the host and in <code>~/.config/opencode/agent-infra.env</code> (browser-qa-mcp: <code>browserqa.env</code>).</p>
+          <p><code>MCP_TOKEN_FILE</code> wins over <code>MCP_TOKEN</code>; no token, no start. Tokens live on the host and in <code>~/.config/opencode/agent-infra.env</code>.</p>
         </li>
         <li>
           <h3>LAN-only, hardened</h3>
@@ -219,7 +219,7 @@ with initialize + tools/list and call inspect_page on a page. Tell me what it ca
 
     <section id="install">
       <h2>Ask your agent to install a service</h2>
-      <p>Each project section carries the exact prompt to paste to your coding agent. The five Rust services share this exact shape; browser-qa-mcp uses the same prompt with its own token env (<code>BROWSERQA_MCP_TOKEN</code> in <code>browserqa.env</code>). The shared shape is:</p>
+      <p>Each project section carries the exact prompt to paste to your coding agent. All six services — and every <code>INSTALL.md</code> also carries an <strong>Offboarding</strong> checklist (the mirror of these steps) — share this exact shape:</p>
       <pre><code>Install the agent-infra &lt;Name&gt; MCP server for me.
 
 Read these first:

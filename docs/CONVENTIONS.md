@@ -13,11 +13,11 @@ Placeholders: `server` is your Linux host, `deploy` its deploy user, and `192.0.
 | keyward | `niels-emmer/agent-infra-keyward` | 8791 | `KEYWARD_MCP_TOKEN` | `keyward` |
 | signalhub | `niels-emmer/agent-infra-signalhub` | 8792 | `SIGNALHUB_MCP_TOKEN` | `signalhub` |
 | blackbox | `niels-emmer/agent-infra-blackbox` | 8793 | `BLACKBOX_MCP_TOKEN` | `blackbox` |
-| browser-qa-mcp | `niels-emmer/browser-qa-mcp` | 8788 | `BROWSERQA_MCP_TOKEN` (in `~/.config/opencode/browserqa.env`) | `browser-qa-mcp` |
+| browser-qa-mcp | `niels-emmer/agent-infra-browser-qa-mcp` | 8794 | `BROWSER_QA_MCP_TOKEN` | `browser-qa-mcp` |
 
 Binary = project name. Docker image + container = `agent-infra-<name>`. Host deploy dir = `/home/deploy/docker/agent-infra-<name>`. Host port bind = `"${LAN_IP:?set LAN_IP in .env}:${PORT:-<port>}:<port>"` (`LAN_IP` is the host LAN address in `.env`; never `0.0.0.0`).
 
-`browser-qa-mcp` (port 8788) is the **sixth member** of the suite. It predates the suite and is the documented exception: TypeScript/Node + Playwright, no Rust kit, container/image/network named `browser-qa-mcp` / `browser-qa-mcp:latest` / `browser-qa-net` and deploy dir `/home/deploy/docker/browser-qa-mcp` (the `agent-infra-` prefix was not retrofitted). It follows the HTTP, auth, MCP, container and docs contract below.
+`browser-qa-mcp` (port 8794) is the **sixth member** of the suite and follows this contract exactly like the five Rust services: repo `niels-emmer/agent-infra-browser-qa-mcp`, container/image/network `agent-infra-browser-qa-mcp` / `agent-infra-browser-qa-mcp:latest` / `agent-infra-browser-qa-mcp-net`, deploy dir `/home/deploy/docker/agent-infra-browser-qa-mcp`, token env `BROWSER_QA_MCP_TOKEN` in `~/.config/opencode/agent-infra.env`, opencode key `browser-qa-mcp`, NanoClaw via the shared stdio bridge, keyward backend `browser-qa-mcp`. Stack exception: TypeScript/Node 22 + Playwright instead of Rust (no `agent-infra-kit`), with the matching container specifics (`node:22-bookworm-slim` stages, Chromium headless shell, `init: true`, `mem_limit: 1g`, `pids_limit: 256`, tmpfs `/tmp` 256 MB, `node -e fetch` healthcheck, no data volume).
 
 ## HTTP surface (mirrors browser-qa-mcp)
 
@@ -64,16 +64,18 @@ Modules: `config`/`cli` (env, logging JSON, healthcheck, shutdown), `token` (loa
 - Client tokens: `~/.config/opencode/agent-infra.env` (`<NAME>_MCP_TOKEN=…`), mode 600, sourced by `~/.zshenv` (guarded `set -a; . …; set +a`).
 - `opencode.json` → `mcp.servers.<name>`: `{"type":"remote","url":"http://192.0.2.10:<port>/mcp","headers":{"Authorization":"Bearer {env:<NAME>_MCP_TOKEN>"},"disabled":false}`.
 - Do **not** `opencode service restart` during a live orchestrator session (kills sessions). Verification is via curl; registration applies on next service start.
-- After all five: add the five entries to NanoClaw `container.json` (same shape as the existing `dendrite-admin` entry), backed up first.
+- After all six: register the services in NanoClaw as stdio-bridge entries via the shared bridge script (`agent-infra-mcp-stdio.mjs`; env `AGENT_INFRA_MCP_NAME`, `AGENT_INFRA_MCP_URL`, `AGENT_INFRA_MCP_TOKEN`, `NO_PROXY`/`no_proxy`), added with the NanoClaw DB CLI (`ncl groups config add-mcp-server`) and mirrored to `container.json`. Plain `type: http` entries collide in the container's opencode 1.4.17, which keys remote-MCP bearer headers per host.
 
 ## Container & deploy
 
-- Multi-stage Dockerfile: `rust:<pinned>-slim-bookworm` builder → `debian:bookworm-slim` runtime + ca-certificates; non-root uid/gid 10001; `HEALTHCHECK` → `<name> healthcheck`.
+- Multi-stage Dockerfile: `rust:<pinned>-slim-bookworm` builder → `debian:bookworm-slim` runtime + ca-certificates; non-root uid/gid 10001; `HEALTHCHECK` → `<name> healthcheck`. (browser-qa-mcp: `node:22-bookworm-slim` build + runtime with Chromium headless shell, uid 10001, `node -e fetch` healthcheck.)
 - `docker-compose.yml`: `image: agent-infra-<name>:latest`, `container_name: agent-infra-<name>`, `restart: unless-stopped`, `env_file: .env`, `ports: "${LAN_IP:?set LAN_IP in .env}:${PORT:-<port>}:<port>"`, `read_only: true`, `tmpfs: /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777`, `cap_drop: [ALL]`, `security_opt: [no-new-privileges:true]`, `mem_limit` / `pids_limit` / `cpus`, own bridge network, logging json-file 10m×3, optional named volume `/data`.
 - Server has no npm/GitHub registry access: build on the Mac `docker buildx build --platform linux/amd64 -t agent-infra-<name>:latest --load .`, `docker save | gzip`, rsync to `/home/deploy/docker/agent-infra-<name>/`, `docker load`, `docker compose up -d --no-build`. Check disk first (keep ≥1.5 GB free). Keep previous image id.
 - rsync excludes `.git`, `target`, `.env`, `.env.*`, tests/coverage; includes `.env.example`; never overwrite the existing host `.env`.
 
 ## Onboarding prompt (in `INSTALL.md` + website)
+
+`<NAME>` is the project name uppercased with `-` → `_` (e.g. `browser-qa-mcp` → `BROWSER_QA_MCP_TOKEN`). The same wording works for all six services.
 
 ```
 Install the agent-infra <Name> MCP server for me.
@@ -88,6 +90,15 @@ Auth:   Authorization: Bearer $<NAME>_MCP_TOKEN   (token in ~/.config/opencode/a
 Add it to my OpenCode MCP config as mcp.servers.<name> (type remote), then verify
 with initialize + tools/list and call the `help` tool. Tell me what it can do.
 ```
+
+## Offboarding (mirror of onboarding — in every `INSTALL.md`)
+
+1. **OpenCode:** remove `mcp.servers.<name>` from `~/.config/opencode/opencode.json`; delete the `<NAME>_MCP_TOKEN` line from `~/.config/opencode/agent-infra.env`; restart the OpenCode service.
+2. **NanoClaw:** `ncl groups config remove-mcp-server --id <group-id> --name <name>`; delete the token file `<name>.token` from the group folder; sync `container.json`; restart the group.
+3. **Keyward** (for every backend it fronts): remove the backend from `KEYWARD_BACKENDS` and delete `/run/secrets/<name>_token`; restart keyward. Scoped principals referencing `<backend>:*` are revoked or updated.
+4. **Atlas:** unregister the service (`DELETE /v1/services/{id}`).
+5. **Host:** `cd /home/deploy/docker/agent-infra-<name> && docker compose down`; delete the deploy dir; remove the data volume (`agent-infra-<name>-data`, where the service has one) and the image.
+6. **Bookkeeping:** remove the rows from gbrain `notes/home-lan-services` and the `agent-infra-<name>` entry from the environment snapshot.
 
 ## Website
 

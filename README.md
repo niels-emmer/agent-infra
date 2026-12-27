@@ -1,6 +1,6 @@
 # agent-infra
 
-Agent-facing infrastructure for a self-hosted LAN: five small Rust MCP services that do the work **agents** need to do safely — coordinate shared resources, discover services, broker credentials, ferry events, and keep an audit trail — plus the shared browser QA service that predates them (the sixth member, TypeScript).
+Agent-facing infrastructure for a self-hosted LAN: five small Rust MCP services that do the work **agents** need to do safely — coordinate shared resources, discover services, broker credentials, ferry events, and keep an audit trail — plus the shared browser QA service (the sixth member, TypeScript — Node 22 + Playwright).
 
 Built for the OpenCode coding environment and the NanoClaw agent team. Nobody opens a UI: every service is an MCP server over Streamable HTTP plus an OpenAPI-described HTTP API, LAN-only and bearer-token protected.
 
@@ -15,7 +15,7 @@ Built for the OpenCode coding environment and the NanoClaw agent team. Nobody op
 | **keyward** | 8791 | Capability gateway — one front door to the sibling MCP servers, tokens injected server-side | <https://github.com/niels-emmer/agent-infra-keyward> |
 | **signalhub** | 8792 | Durable event inbox — MQTT + GitHub + agent events with cursors | <https://github.com/niels-emmer/agent-infra-signalhub> |
 | **blackbox** | 8793 | Agent run & change ledger — what agents did, changed, cost | <https://github.com/niels-emmer/agent-infra-blackbox> |
-| **browser-qa-mcp** | 8788 | Shared headless-browser QA — inspect pages, screenshots, a11y, JS eval, flows (TypeScript; predates the suite) | <https://github.com/niels-emmer/browser-qa-mcp> |
+| **browser-qa-mcp** | 8794 | Shared headless-browser QA — inspect pages, screenshots, a11y, JS eval, flows (TypeScript; Node 22 + Playwright) | <https://github.com/niels-emmer/agent-infra-browser-qa-mcp> |
 
 ## Shared conventions
 
@@ -28,11 +28,11 @@ Every service follows the same shape (see [docs/CONVENTIONS.md](docs/CONVENTIONS
 - LAN-only host binding, non-root read-only container, own Docker network.
 - Same `INSTALL.md` "ask your agent to install it" prompt on every repo and on the site.
 
-Shared Rust crate: [`kit/`](kit) (`agent-infra-kit`) — axum + rmcp + rusqlite scaffold (used by the five Rust services; browser-qa-mcp is TypeScript/Node + Playwright and uses no kit, but follows the same HTTP/auth/container contract).
+Shared Rust crate: [`kit/`](kit) (`agent-infra-kit`) — axum + rmcp + rusqlite scaffold (used by the five Rust services; browser-qa-mcp is TypeScript/Node + Playwright and uses no kit, but follows the same HTTP/auth/MCP/container contract, naming, onboarding and offboarding).
 
 ## How to ask your agent to install a service
 
-Each project page on the [website](https://niels-emmer.github.io/agent-infra/) and each repo's `INSTALL.md` carries a copy-paste prompt. browser-qa-mcp uses the same prompt with its own token env (`BROWSERQA_MCP_TOKEN` in `~/.config/opencode/browserqa.env`). The shape is (the addresses use `192.0.2.10` as a placeholder for your server's LAN IP):
+Each project page on the [website](https://niels-emmer.github.io/agent-infra/) and each repo's `INSTALL.md` carries the same copy-paste prompt (all six services; addresses use `192.0.2.10` as a placeholder for your server's LAN IP):
 
 ```
 Install the agent-infra <Name> MCP server for me.
@@ -47,6 +47,10 @@ Auth:   Authorization: Bearer $<NAME>_MCP_TOKEN   (token in ~/.config/opencode/a
 Add it to my OpenCode MCP config as mcp.servers.<name> (type remote), then verify
 with initialize + tools/list and call the `help` tool. Tell me what it can do.
 ```
+
+## Offboarding
+
+Every `INSTALL.md` ends with an **Offboarding** section — the mirror of onboarding: remove the OpenCode server entry and token, the NanoClaw bridge entry and token file, the keyward backend and token file, the atlas entry, the host container/volume/image, and the gbrain/environment bookkeeping. The shared checklist is in [docs/CONVENTIONS.md](docs/CONVENTIONS.md#offboarding-mirror-of-onboarding--in-every-installmd).
 
 ## Development
 

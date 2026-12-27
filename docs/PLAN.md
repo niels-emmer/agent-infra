@@ -9,14 +9,15 @@ updated: 2026-12-26
 
 Build the five `agent-infra` services in order, each in its own public repo, fully tested, security-audited, documented, deployed on `server`, registered with the agents, and presented on one GitHub Pages site — then move to the next.
 
-Everything here was agreed in the grilling rounds (2026-12-26). `browser-qa-mcp` (port 8788) was a **separate** project during the build (not part of this suite); on 2026-12-27 it was added as the **sixth member** — see the amendment below.
+Everything here was agreed in the grilling rounds (2026-12-26). `browser-qa-mcp` (port 8794) was a **separate** project during the build (not part of this suite); on 2026-12-27 it was added as the **sixth member** and fully integrated — see the amendment below.
 
 ### Amendment — 2026-12-27: browser-qa-mcp joins the suite
 
-`browser-qa-mcp` (pre-existing shared headless-browser QA service, port 8788, `niels-emmer/browser-qa-mcp`, TypeScript/Node + Playwright, no Rust kit) is now the sixth member of `agent-infra`:
-- it satisfies the suite's purpose (a shared capability served to agents over MCP on a private LAN) and its operational contract (`/healthz` open, `/mcp` bearer, `/openapi.json`, fail-closed token, LAN-only hardened container, threat model, docs);
-- it is the documented exception on stack (TypeScript, no `agent-infra-kit`) and on naming (repo/container/network/deploy dir keep the `browser-qa-mcp` name; token `BROWSERQA_MCP_TOKEN` in `~/.config/opencode/browserqa.env`; opencode key `browser-qa-mcp`); local folder is `~/repositories/agent-infra-browser-qa-mcp`;
-- site section added (TypeScript badge), `INSTALL.md` added to the repo, listed in the README/CONVENTIONS tables. Keyward still fronts only the four Rust siblings.
+`browser-qa-mcp` (pre-existing shared headless-browser QA service, TypeScript/Node 22 + Playwright, no Rust kit) is now the sixth member of `agent-infra` and fully integrated (2026-12-27):
+- it satisfies the suite's purpose (a shared capability served to agents over MCP on a private LAN) and its operational contract (`/healthz` open, `/mcp` bearer, `/openapi.json`, `GET /` info, `help` tool, `initialize.instructions`, suite 401 body, fail-closed token, LAN-only hardened container, threat model, docs);
+- same naming and variables as the other five: repo `niels-emmer/agent-infra-browser-qa-mcp`, container/image/network `agent-infra-browser-qa-mcp` / `agent-infra-browser-qa-mcp:latest` / `agent-infra-browser-qa-mcp-net`, deploy dir `/home/deploy/docker/agent-infra-browser-qa-mcp`, local folder `~/repositories/agent-infra-browser-qa-mcp`, port **8794**, token `BROWSER_QA_MCP_TOKEN` in `~/.config/opencode/agent-infra.env`, opencode key `browser-qa-mcp`;
+- same onboarding/offboarding: the shared `INSTALL.md` prompt (verifies with `help`) and an Offboarding section in every service's `INSTALL.md`; keyward fronts it as backend `browser-qa-mcp`; NanoClaw uses the shared stdio bridge;
+- stack exception only: TypeScript/Node + Playwright instead of Rust (no `agent-infra-kit`), with matching container specifics (`node:22-bookworm-slim` stages, Chromium headless shell, `init: true`, `mem_limit: 1g`, `pids_limit: 256`, tmpfs `/tmp` 256 MB, `node -e fetch` healthcheck, no data volume).
 
 ## 0. Settled decisions
 
@@ -30,7 +31,7 @@ Everything here was agreed in the grilling rounds (2026-12-26). `browser-qa-mcp`
 | Shared code | Rust crate `agent-infra-kit` in the suite repo (`kit/`), consumed as a pinned git tag dependency |
 | Auth | Per-service bearer token. Server: `MCP_TOKEN_FILE` > `MCP_TOKEN` (fail-closed). Client: `~/.config/opencode/agent-infra.env` (`<NAME>_MCP_TOKEN`). |
 | Hosting | `server` 192.0.2.10, LAN-only host-port binds, own Docker networks, **no** NPM/public exposure |
-| Ports | claimd 8789 · atlas 8790 · keyward 8791 · signalhub 8792 · blackbox 8793 (8788 = browser-qa, 8787 = workstation cyd-monitor) |
+| Ports | claimd 8789 · atlas 8790 · keyward 8791 · signalhub 8792 · blackbox 8793 · browser-qa-mcp 8794 (8787 = workstation cyd-monitor) |
 | Website | hand-written static page (`site/index.html` + `site/styles.css`), no build step; Pages via Actions |
 | Publication | create public repo under `niels-emmer` + push + tag/release **pre-approved** once gates pass |
 | Integration boundary | standalone repos; read-only reads of docker/NPM/MQTT allowed; no edits to existing services/repos; agent-config + gbrain/environment updates allowed |

@@ -74,3 +74,18 @@
 - **Decision:** replace environment-specific identifiers across the public docs, site, code defaults and git history with neutral placeholders (`server`, `workstation`, `deploy`, `192.0.2.10`, `192.168.0.0/16`); keep the public GitHub handle and site URLs.
 - **Why:** the README, site and history had been published with internal LAN addresses, hostnames and usernames.
 - **Note:** published history, tags, stale workflow artifacts and caches were rewritten/removed so the old values no longer resolve on GitHub.
+
+## 2026-12-27 — browser-qa-mcp fully integrated (second pass): names, variables, port 8794, contract gaps, onboarding/offboarding
+
+**Context:** the first pass (2026-12-27) added browser-qa-mcp as a suite member but deliberately kept its old repo name, container names, token env (`BROWSERQA_MCP_TOKEN` in `browserqa.env`) and port 8788. The owner asked for full integration — same repo name convention, same internal/external variables, same onboarding/offboarding, alike wherever technically feasible.
+
+**Decision (executed):**
+- **Repo:** renamed `niels-emmer/agent-infra-browser-qa-mcp` (GitHub redirects the old URL); local folder `~/repositories/agent-infra-browser-qa-mcp`; topics added; first tag `v0.1.0` + release; version stays 0.1.0.
+- **Names:** container `agent-infra-browser-qa-mcp`, image `agent-infra-browser-qa-mcp:latest`, network `agent-infra-browser-qa-mcp-net`, host deploy dir `/home/zaph0d/docker/agent-infra-browser-qa-mcp`; compose aligned (no `build:` stanza, `BIND_HOST: "0.0.0.0"`, `${LAN_IP:?set LAN_IP in .env}:${PORT:-8794}:8794`); Playwright specifics kept (`init: true`, mem 1g, pids 256, tmpfs /tmp 256m, node fetch healthcheck, Chromium in image, no volume).
+- **Port:** 8788 → **8794** (suite now 8789–8794 contiguous). opencode.json, NanoClaw bridge, atlas, keyward, host `.env`, docs, site all updated; old port closed.
+- **Token:** client env `BROWSER_QA_MCP_TOKEN` in `~/.config/opencode/agent-infra.env` (same token value; `browserqa.env` retired and its `~/.zshenv` block removed); opencode read-deny policy switched from `*browserqa.env` to `*agent-infra.env`. Server env names unchanged (`MCP_TOKEN`/`MCP_TOKEN_FILE`, `PORT`, `BIND_HOST`, `PUBLIC_BASE_URL`, `LAN_IP`, policy/limit vars).
+- **Contract gaps closed in code:** `GET /` service info JSON; `help` tool (6 tools: help, inspect_page, screenshot, evaluate, a11y, run_flow); non-empty `initialize.instructions`; 401 body `{"error":"unauthorized","message":"a valid Authorization: Bearer token is required"}` (still no `WWW-Authenticate`); tests 62 → 64.
+- **Integrations:** keyward backend `{"name":"browser-qa-mcp","url":"http://<LAN_IP>:8794/mcp","token_file":"/run/secrets/browser-qa-mcp_token"}` (compose `KEYWARD_BACKENDS` URLs and token-dir mount now interpolate `${LAN_IP}` / `${KEYWARD_TOKENS_DIR}`; token files are 0644 in the tokens dir); atlas manual MCP entry at `:8794` (stale 8788 docker entry removed); NanoClaw switched from its own `browserqa-mcp-stdio.mjs` bridge to the shared `agent-infra-mcp-stdio.mjs` with `AGENT_INFRA_MCP_*` env and `browser-qa-mcp.token` (old script/token removed; config takes effect at next group restart).
+- **Onboarding/offboarding:** `INSTALL.md` prompt now matches the suite exactly (agent-infra wording, `agent-infra-browser-qa-mcp` URLs, `$BROWSER_QA_MCP_TOKEN` in `agent-infra.env`, verify with `help`); every service's `INSTALL.md` (all six) gained an **Offboarding** section and CONVENTIONS gained the shared checklist.
+- **Site:** browser-qa-mcp section links/port/prompt updated; "predates the suite / documented exception" wording removed (only the stack note remains: TypeScript/Node + Playwright).
+
