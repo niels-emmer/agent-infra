@@ -8,42 +8,72 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true" focusable="false">
+    <symbol id="ic-code" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></symbol>
+    <symbol id="ic-doc" viewBox="0 0 24 24"><path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7z"/><path d="M14 2v5h5"/><path d="M9 13h6M9 17h4"/></symbol>
+    <symbol id="ic-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><path d="M12 15v2"/></symbol>
+    <symbol id="ic-map" viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></symbol>
+    <symbol id="ic-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.2-8.2"/><path d="M15.5 7.5 18 10M13 10l2 2"/></symbol>
+    <symbol id="ic-signal" viewBox="0 0 24 24"><path d="M4.5 11.5a8 8 0 0 1 8 8"/><path d="M4.5 5a14.5 14.5 0 0 1 14.5 14.5"/><circle cx="5.5" cy="18.5" r="1.5"/></symbol>
+    <symbol id="ic-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></symbol>
+    <symbol id="ic-browser" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="m9 14.5 2.2 2.2 4-4.4"/></symbol>
+  </svg>
+
   <header class="hero">
+    <img class="banner" src="agent-infra-banner.jpeg" width="920" height="516"
+         alt="agent-infra — built for agents and claws: LAN-only, zero UI. Six services around a shared kit: claimd, atlas, keyward, signalhub, blackbox and browser-qa.">
     <p class="eyebrow">agent-infra</p>
     <h1>Infrastructure for agents, not people.</h1>
     <p class="lede">
-      Five small, self-hosted Rust MCP services — plus the shared browser QA service (the suite's
-      TypeScript member) — that let the OpenCode coding environment and the NanoClaw agent team coordinate,
-      discover, authenticate, listen, remember and verify web pages — over a private LAN,
-      agent-first, no UI.
+      Six small self-hosted MCP services — five in Rust, one in TypeScript — that give the OpenCode
+      coding environment and the NanoClaw agent team shared infrastructure on a private LAN:
+      coordinate, discover, gatekeep, listen, remember and verify web pages. Agents are the users;
+      there is no UI.
     </p>
     <p class="meta">
-      <a href="https://github.com/niels-emmer/agent-infra">GitHub</a> ·
-      <a href="https://github.com/niels-emmer/agent-infra/blob/main/docs/PLAN.md">Plan</a> ·
-      <a href="https://github.com/niels-emmer/agent-infra/blob/main/docs/CONVENTIONS.md">Conventions</a>
+      <a href="https://github.com/niels-emmer/agent-infra"><svg aria-hidden="true" focusable="false"><use href="#ic-code"/></svg>GitHub</a>
+      <a href="https://github.com/niels-emmer/agent-infra/blob/main/docs/CONVENTIONS.md"><svg aria-hidden="true" focusable="false"><use href="#ic-doc"/></svg>Conventions</a>
+      <a href="https://github.com/niels-emmer/agent-infra/blob/main/docs/decision-log.md"><svg aria-hidden="true" focusable="false"><use href="#ic-doc"/></svg>Decision log</a>
+      <a href="https://github.com/niels-emmer/agent-infra/blob/main/CONTRIBUTING.md"><svg aria-hidden="true" focusable="false"><use href="#ic-doc"/></svg>Contributing</a>
     </p>
   </header>
 
   <main>
     <section id="projects">
       <h2>Projects</h2>
-      <p class="muted" id="projects-status">All six services run on a private LAN: the five Rust services (claimd → atlas → keyward → signalhub → blackbox) and the shared browser QA service (browser-qa-mcp, TypeScript).</p>
-      <p class="muted">Examples below use <code>192.0.2.10</code> as an example server address — replace it with your server's LAN IP.</p>
+      <p class="section-intro" id="projects-intro">Six services that give agents the shared infrastructure a private LAN needs: a broker so parallel agents don&rsquo;t step on each other, a map of what exists and whether it&rsquo;s up, one gated front door with an audit trail, an inbox for events, a ledger of what agents did and cost, and a browser they can ask to check a page. Each is an MCP server over Streamable HTTP with a token-protected HTTP API.</p>
+
+      <nav aria-label="Projects on this page">
+        <ul class="project-index">
+          <li><a href="#claimd"><span class="pi-icon"><svg aria-hidden="true" focusable="false"><use href="#ic-lock"/></svg></span><span class="pi-text"><span class="pi-name">claimd</span><span class="pi-desc">claim &amp; lease broker</span></span></a></li>
+          <li><a href="#atlas"><span class="pi-icon"><svg aria-hidden="true" focusable="false"><use href="#ic-map"/></svg></span><span class="pi-text"><span class="pi-name">atlas</span><span class="pi-desc">service catalogue &amp; health oracle</span></span></a></li>
+          <li><a href="#keyward"><span class="pi-icon"><svg aria-hidden="true" focusable="false"><use href="#ic-key"/></svg></span><span class="pi-text"><span class="pi-name">keyward</span><span class="pi-desc">capability gateway &amp; audit</span></span></a></li>
+          <li><a href="#signalhub"><span class="pi-icon"><svg aria-hidden="true" focusable="false"><use href="#ic-signal"/></svg></span><span class="pi-text"><span class="pi-name">signalhub</span><span class="pi-desc">durable event inbox</span></span></a></li>
+          <li><a href="#blackbox"><span class="pi-icon"><svg aria-hidden="true" focusable="false"><use href="#ic-archive"/></svg></span><span class="pi-text"><span class="pi-name">blackbox</span><span class="pi-desc">agent run &amp; change ledger</span></span></a></li>
+          <li><a href="#browser-qa-mcp"><span class="pi-icon"><svg aria-hidden="true" focusable="false"><use href="#ic-browser"/></svg></span><span class="pi-text"><span class="pi-name">browser-qa-mcp</span><span class="pi-desc">shared headless-browser QA</span></span></a></li>
+        </ul>
+      </nav>
+
+      <p class="example-note">Examples below use <code>192.0.2.10</code> as an example server address — replace it with your server&rsquo;s LAN IP.</p>
 
       <article class="project" id="claimd">
         <div class="project-head">
-          <h3>claimd</h3>
-          <span class="badge">port 8789</span>
+          <span class="project-icon"><svg aria-hidden="true" focusable="false"><use href="#ic-lock"/></svg></span>
+          <div class="project-title">
+            <h3>claimd</h3>
+            <p class="tagline">Claim &amp; lease broker</p>
+          </div>
+          <span class="badge port">port 8789</span>
           <span class="badge">Rust</span>
         </div>
-        <p><strong>Claim &amp; lease broker.</strong> TTL-bounded leases give parallel OpenCode sessions and NanoClaw agents mutual exclusion on repos, branches, ports, stacks, devices and databases — claim before you edit or deploy, renew while you work, release when done.</p>
+        <p>TTL-bounded leases give parallel OpenCode sessions and NanoClaw agents mutual exclusion on repos, branches, ports, stacks, devices and databases — claim before you edit or deploy, renew while you work, release when done.</p>
         <p class="links">
-          <a href="https://github.com/niels-emmer/agent-infra-claimd">repo</a> ·
-          <a href="https://github.com/niels-emmer/agent-infra-claimd/blob/main/API.md">API</a> ·
-          <a href="https://github.com/niels-emmer/agent-infra-claimd/blob/main/INSTALL.md">INSTALL</a> ·
+          <a href="https://github.com/niels-emmer/agent-infra-claimd">repo</a><span class="sep">·</span>
+          <a href="https://github.com/niels-emmer/agent-infra-claimd/blob/main/API.md">API</a><span class="sep">·</span>
+          <a href="https://github.com/niels-emmer/agent-infra-claimd/blob/main/INSTALL.md">INSTALL</a><span class="sep">·</span>
           <code>http://192.0.2.10:8789/mcp</code>
         </p>
-        <p><strong>Ask your agent to install it:</strong></p>
+        <p class="prompt-label">Ask your agent to install it</p>
         <pre><code>Install the agent-infra claimd MCP server for me.
 
 Read these first:
@@ -59,18 +89,22 @@ with initialize + tools/list and call the `help` tool. Tell me what it can do.</
 
       <article class="project" id="atlas">
         <div class="project-head">
-          <h3>atlas</h3>
-          <span class="badge">port 8790</span>
+          <span class="project-icon"><svg aria-hidden="true" focusable="false"><use href="#ic-map"/></svg></span>
+          <div class="project-title">
+            <h3>atlas</h3>
+            <p class="tagline">Service catalogue &amp; health oracle</p>
+          </div>
+          <span class="badge port">port 8790</span>
           <span class="badge">Rust</span>
         </div>
-        <p><strong>Service catalogue &amp; health oracle.</strong> Answers what exists on the LAN, where it is, how to call it and whether it is up. Auto-discovers running Docker containers (through a GET-only socket proxy) and nginx-proxy-manager hosts, plus manual registrations; health-probes entries; keeps a change log; resolves domains.</p>
+        <p>Answers what exists on the LAN, where it is, how to call it and whether it is up. Auto-discovers running Docker containers (through a GET-only socket proxy) and nginx-proxy-manager hosts, plus manual registrations; health-probes entries; keeps a change log; resolves domains.</p>
         <p class="links">
-          <a href="https://github.com/niels-emmer/agent-infra-atlas">repo</a> ·
-          <a href="https://github.com/niels-emmer/agent-infra-atlas/blob/main/API.md">API</a> ·
-          <a href="https://github.com/niels-emmer/agent-infra-atlas/blob/main/INSTALL.md">INSTALL</a> ·
+          <a href="https://github.com/niels-emmer/agent-infra-atlas">repo</a><span class="sep">·</span>
+          <a href="https://github.com/niels-emmer/agent-infra-atlas/blob/main/API.md">API</a><span class="sep">·</span>
+          <a href="https://github.com/niels-emmer/agent-infra-atlas/blob/main/INSTALL.md">INSTALL</a><span class="sep">·</span>
           <code>http://192.0.2.10:8790/mcp</code>
         </p>
-        <p><strong>Ask your agent to install it:</strong></p>
+        <p class="prompt-label">Ask your agent to install it</p>
         <pre><code>Install the agent-infra atlas MCP server for me.
 
 Read these first:
@@ -86,18 +120,22 @@ with initialize + tools/list and call the `help` tool. Tell me what it can do.</
 
       <article class="project" id="keyward">
         <div class="project-head">
-          <h3>keyward</h3>
-          <span class="badge">port 8791</span>
+          <span class="project-icon"><svg aria-hidden="true" focusable="false"><use href="#ic-key"/></svg></span>
+          <div class="project-title">
+            <h3>keyward</h3>
+            <p class="tagline">Capability gateway</p>
+          </div>
+          <span class="badge port">port 8791</span>
           <span class="badge">Rust</span>
         </div>
-        <p><strong>Capability gateway.</strong> One front door to the suite MCP servers. keyward injects the real upstream bearer token server-side, scopes each agent principal to the backends and tools it may use, and audits every proxied call. Tools are aggregated as <code>&lt;backend&gt;__&lt;tool&gt;</code>.</p>
+        <p>One front door to the suite&rsquo;s MCP servers. keyward injects the real upstream bearer token server-side, scopes each agent principal to the backends and tools it may use, and audits every proxied call. Tools are aggregated as <code>&lt;backend&gt;__&lt;tool&gt;</code>.</p>
         <p class="links">
-          <a href="https://github.com/niels-emmer/agent-infra-keyward">repo</a> ·
-          <a href="https://github.com/niels-emmer/agent-infra-keyward/blob/main/API.md">API</a> ·
-          <a href="https://github.com/niels-emmer/agent-infra-keyward/blob/main/INSTALL.md">INSTALL</a> ·
+          <a href="https://github.com/niels-emmer/agent-infra-keyward">repo</a><span class="sep">·</span>
+          <a href="https://github.com/niels-emmer/agent-infra-keyward/blob/main/API.md">API</a><span class="sep">·</span>
+          <a href="https://github.com/niels-emmer/agent-infra-keyward/blob/main/INSTALL.md">INSTALL</a><span class="sep">·</span>
           <code>http://192.0.2.10:8791/mcp</code>
         </p>
-        <p><strong>Ask your agent to install it:</strong></p>
+        <p class="prompt-label">Ask your agent to install it</p>
         <pre><code>Install the agent-infra keyward MCP server for me.
 
 Read these first:
@@ -113,18 +151,22 @@ with initialize + tools/list and call the `help` tool. Tell me what it can do.</
 
       <article class="project" id="signalhub">
         <div class="project-head">
-          <h3>signalhub</h3>
-          <span class="badge">port 8792</span>
+          <span class="project-icon"><svg aria-hidden="true" focusable="false"><use href="#ic-signal"/></svg></span>
+          <div class="project-title">
+            <h3>signalhub</h3>
+            <p class="tagline">Durable event inbox</p>
+          </div>
+          <span class="badge port">port 8792</span>
           <span class="badge">Rust</span>
         </div>
-        <p><strong>Durable event inbox.</strong> An append-only event log with cursors so agents can publish and read signals without polling blindly — agent notes, an MQTT subscriber for the P1 power feed, and an HMAC-signed GitHub webhook receiver.</p>
+        <p>An append-only event log with cursors so agents can publish and read signals without polling blindly — agent notes, an MQTT subscriber for the P1 power feed, and an HMAC-signed GitHub webhook receiver.</p>
         <p class="links">
-          <a href="https://github.com/niels-emmer/agent-infra-signalhub">repo</a> ·
-          <a href="https://github.com/niels-emmer/agent-infra-signalhub/blob/main/API.md">API</a> ·
-          <a href="https://github.com/niels-emmer/agent-infra-signalhub/blob/main/INSTALL.md">INSTALL</a> ·
+          <a href="https://github.com/niels-emmer/agent-infra-signalhub">repo</a><span class="sep">·</span>
+          <a href="https://github.com/niels-emmer/agent-infra-signalhub/blob/main/API.md">API</a><span class="sep">·</span>
+          <a href="https://github.com/niels-emmer/agent-infra-signalhub/blob/main/INSTALL.md">INSTALL</a><span class="sep">·</span>
           <code>http://192.0.2.10:8792/mcp</code>
         </p>
-        <p><strong>Ask your agent to install it:</strong></p>
+        <p class="prompt-label">Ask your agent to install it</p>
         <pre><code>Install the agent-infra signalhub MCP server for me.
 
 Read these first:
@@ -140,18 +182,22 @@ with initialize + tools/list and call the `help` tool. Tell me what it can do.</
 
       <article class="project" id="blackbox">
         <div class="project-head">
-          <h3>blackbox</h3>
-          <span class="badge">port 8793</span>
+          <span class="project-icon"><svg aria-hidden="true" focusable="false"><use href="#ic-archive"/></svg></span>
+          <div class="project-title">
+            <h3>blackbox</h3>
+            <p class="tagline">Agent run &amp; change ledger</p>
+          </div>
+          <span class="badge port">port 8793</span>
           <span class="badge">Rust</span>
         </div>
-        <p><strong>Agent run &amp; change ledger.</strong> The durable record of what agents did, changed and cost — OpenCode sessions synced as runs, git commits / PRs / CI / deploys recorded as changes, queryable by actor, repo, time, spend, or who touched a path.</p>
+        <p>The durable record of what agents did, changed and cost — OpenCode sessions synced as runs, git commits / PRs / CI / deploys recorded as changes, queryable by actor, repo, time, spend, or who touched a path.</p>
         <p class="links">
-          <a href="https://github.com/niels-emmer/agent-infra-blackbox">repo</a> ·
-          <a href="https://github.com/niels-emmer/agent-infra-blackbox/blob/main/API.md">API</a> ·
-          <a href="https://github.com/niels-emmer/agent-infra-blackbox/blob/main/INSTALL.md">INSTALL</a> ·
+          <a href="https://github.com/niels-emmer/agent-infra-blackbox">repo</a><span class="sep">·</span>
+          <a href="https://github.com/niels-emmer/agent-infra-blackbox/blob/main/API.md">API</a><span class="sep">·</span>
+          <a href="https://github.com/niels-emmer/agent-infra-blackbox/blob/main/INSTALL.md">INSTALL</a><span class="sep">·</span>
           <code>http://192.0.2.10:8793/mcp</code>
         </p>
-        <p><strong>Ask your agent to install it:</strong></p>
+        <p class="prompt-label">Ask your agent to install it</p>
         <pre><code>Install the agent-infra blackbox MCP server for me.
 
 Read these first:
@@ -167,18 +213,22 @@ with initialize + tools/list and call the `help` tool. Tell me what it can do.</
 
       <article class="project" id="browser-qa-mcp">
         <div class="project-head">
-          <h3>browser-qa-mcp</h3>
-          <span class="badge">port 8794</span>
+          <span class="project-icon"><svg aria-hidden="true" focusable="false"><use href="#ic-browser"/></svg></span>
+          <div class="project-title">
+            <h3>browser-qa-mcp</h3>
+            <p class="tagline">Shared headless-browser QA</p>
+          </div>
+          <span class="badge port">port 8794</span>
           <span class="badge">TypeScript</span>
         </div>
-        <p><strong>Shared headless-browser QA.</strong> A stateless Chromium service so agents can verify web pages and UI changes — load a URL and get status, title, console errors and failed requests; take screenshots; run JavaScript; pull an accessibility snapshot; or drive a short click/fill flow. SSRF is held down by an egress proxy that enforces the URL policy on every request. The suite's TypeScript member (Node 22 + Playwright) — same LAN-only, bearer-token, <code>/healthz</code> + <code>/openapi.json</code> + <code>/mcp</code> contract, naming, onboarding and offboarding as the five Rust services.</p>
+        <p>A stateless Chromium service so agents can verify web pages and UI changes — load a URL and get status, title, console errors and failed requests; take screenshots; run JavaScript; pull an accessibility snapshot; or drive a short click/fill flow. SSRF is held down by an egress proxy that enforces the URL policy on every request. The suite&rsquo;s TypeScript member (Node 22 + Playwright) — same LAN-only, bearer-token, <code>/healthz</code> + <code>/openapi.json</code> + <code>/mcp</code> contract, naming, onboarding and offboarding as the five Rust services.</p>
         <p class="links">
-          <a href="https://github.com/niels-emmer/agent-infra-browser-qa-mcp">repo</a> ·
-          <a href="https://github.com/niels-emmer/agent-infra-browser-qa-mcp/blob/main/API.md">API</a> ·
-          <a href="https://github.com/niels-emmer/agent-infra-browser-qa-mcp/blob/main/INSTALL.md">INSTALL</a> ·
+          <a href="https://github.com/niels-emmer/agent-infra-browser-qa-mcp">repo</a><span class="sep">·</span>
+          <a href="https://github.com/niels-emmer/agent-infra-browser-qa-mcp/blob/main/API.md">API</a><span class="sep">·</span>
+          <a href="https://github.com/niels-emmer/agent-infra-browser-qa-mcp/blob/main/INSTALL.md">INSTALL</a><span class="sep">·</span>
           <code>http://192.0.2.10:8794/mcp</code>
         </p>
-        <p><strong>Ask your agent to install it:</strong></p>
+        <p class="prompt-label">Ask your agent to install it</p>
         <pre><code>Install the agent-infra browser-qa-mcp MCP server for me.
 
 Read these first:
@@ -200,11 +250,11 @@ with initialize + tools/list and call the `help` tool. Tell me what it can do.</
       <ul class="grid">
         <li>
           <h3>MCP over Streamable HTTP</h3>
-          <p>One endpoint, <code>POST /mcp</code>, JSON-RPC 2.0, stateless. Agents call tools; humans don’t need a UI.</p>
+          <p>One endpoint, <code>POST /mcp</code>, JSON-RPC 2.0, stateless. Agents call tools; humans don&rsquo;t need a UI.</p>
         </li>
         <li>
           <h3>One uniform shape</h3>
-          <p><code>GET /healthz</code> (open) · <code>POST /mcp</code> · <code>GET /openapi.json</code> (bearer) · OpenAPI 3.1 with <code>x-mcp-tools</code> · MCP <code>help</code> tool.</p>
+          <p><code>GET /healthz</code> (open) · <code>POST /mcp</code> · <code>GET /openapi.json</code> and <code>GET /</code> (bearer) · OpenAPI 3.1 with <code>x-mcp-tools</code> · an MCP <code>help</code> tool.</p>
         </li>
         <li>
           <h3>Bearer-token, fail-closed</h3>
@@ -219,7 +269,7 @@ with initialize + tools/list and call the `help` tool. Tell me what it can do.</
 
     <section id="install">
       <h2>Ask your agent to install a service</h2>
-      <p>Each project section carries the exact prompt to paste to your coding agent. All six services — and every <code>INSTALL.md</code> also carries an <strong>Offboarding</strong> checklist (the mirror of these steps) — share this exact shape:</p>
+      <p>Each project card carries the exact prompt to paste to your coding agent. All six services share this shape, and every <code>INSTALL.md</code> also carries an <strong>Offboarding</strong> checklist — the mirror of these steps:</p>
       <pre><code>Install the agent-infra &lt;Name&gt; MCP server for me.
 
 Read these first:
