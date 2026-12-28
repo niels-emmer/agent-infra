@@ -39,7 +39,7 @@ node --test tests/site-app.test.js
 - Every service repo mirrors `CONVENTIONS.md`; update this repo and the convention copy together.
 - **Agent usage contract stays in sync:** a service's MCP `instructions`, tool descriptions, `help` text and `AGENT-USAGE.md` must carry the same when-to-use triggers; `INSTALL.md`, the website prompts and this repo's `docs/CONVENTIONS.md` / `docs/AGENT-USAGE.md` change together when a trigger or tool changes.
 - Pages workflow needs `actions: read` in permissions (deploy-pages lists the artifact through the Actions API — see doom4cyd's pages.yml comment).
-- Website is static HTML/CSS with one small first-party `site/app.js` (no build, no external fonts/scripts/trackers). Baked default prompts in `site/index.html` must equal `buildPrompt()` in `site/app.js` (`node --test tests/site-app.test.js`). Keep it accessible and honest.
+- Website is static HTML/CSS with one small first-party `site/app.js` (no build, no external fonts/scripts/trackers). Baked default prompts in `site/index.html` must equal `buildPrompt()` in `site/app.js`; asset URLs are content-hashed (`styles.css?v=…`, `app.js?v=…`) — after editing either file recompute its 10-char SHA-256 and update the `?v=` value (`node --test tests/site-app.test.js` asserts both). Keep it accessible and honest.
 - The kit's `MCP_TOKEN_FILE` must win over `MCP_TOKEN`; never log secret values or Authorization headers.
 - Commit bodies for non-trivial changes carry `[ai]` + the lifecycle report. Repo-local git identity: `niels-emmer <80741632+niels-emmer@users.noreply.github.com>`.
 

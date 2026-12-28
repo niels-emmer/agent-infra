@@ -2,6 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -204,8 +205,22 @@ test("theme switcher exists with CSS light/dark overrides", () => {
   assert.match(stylesCss, /@media \(prefers-color-scheme: dark\)[\s\S]*:root:not\(\[data-theme="light"\]\)/);
 });
 
+test("asset URLs are cache-busted by their content hash", () => {
+  const hash = (buf) => crypto.createHash("sha256").update(buf).digest("hex").slice(0, 10);
+  const cssHash = hash(fs.readFileSync(path.join(SITE_DIR, "styles.css")));
+  const jsHash = hash(fs.readFileSync(path.join(SITE_DIR, "app.js")));
+  assert.ok(
+    indexHtml.includes(`href="styles.css?v=${cssHash}"`),
+    `styles.css?v= must match styles.css content (${cssHash}) — bump after editing styles.css`
+  );
+  assert.ok(
+    indexHtml.includes(`src="app.js?v=${jsHash}"`),
+    `app.js?v= must match app.js content (${jsHash}) — bump after editing app.js`
+  );
+});
+
 test("index.html carries the configurator, cards and first-party assets only", () => {
-  assert.match(indexHtml, /<script src="app\.js"><\/script>/);
+  assert.match(indexHtml, /<script src="app\.js\?v=[0-9a-f]{10}"><\/script>/);
   assert.equal((indexHtml.match(/<script\b/g) || []).length, 1);
   assert.equal((indexHtml.match(/<link\b[^>]*rel="stylesheet"/g) || []).length, 1);
   assert.doesNotMatch(indexHtml, /<link\b[^>]*href="https?:/);

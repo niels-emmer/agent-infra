@@ -123,3 +123,9 @@
 - **Decision:** add a right-aligned Auto / Light / Dark theme switcher on the same row as the hero meta links (`data-theme` on `<html>`, persisted in `localStorage`; Auto removes the attribute and follows `prefers-color-scheme`). Polish pass on spacing/type/accents: `main > section` rhythm, coherent micro-label style, shorter gradient accent bar under h2, custom bullet dots, control heights aligned in the configurator, pill grid 2×2 under 480 px, inline-flex pill buttons equal to the address input height, group/label instead of `fieldset`/`legend` for the agent picker.
 - **Why:** the user accepted the content and asked for coherent spacing across elements, improved fonts/accents, and a theme switcher inline with the hero buttons.
 - **Note:** CSS dark tokens live in two blocks (explicit `data-theme="dark"` and the Auto media query) — noted in `docs/CONVENTIONS.md` §Website; `tests/site-app.test.js` asserts both exist and the switcher structure. `site/app.js` runs in `<head>` without `defer` so the stored theme applies before first paint.
+
+## 2026-12-28 — cache-bust site assets by content hash
+
+- **Issue:** after the polish deploy the live page paired the new HTML with a cached old `styles.css`/`app.js` in a returning browser (GitHub Pages `cache-control: max-age=600`, unchanged asset URLs): theme switcher unstyled, wrapping, and inert. Fresh browser-qa contexts never hit the cache.
+- **Decision:** reference `styles.css?v=<10-char sha256>` and `app.js?v=<10-char sha256>` in `site/index.html`; `tests/site-app.test.js` asserts both hashes match the files, so any edit without bumping fails CI. Recorded in `docs/CONVENTIONS.md` §Website and `AGENTS.md`.
+- **Note:** HTML itself can still be cached ~10 min; a reload picks up the hashed asset URLs.

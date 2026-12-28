@@ -120,6 +120,8 @@ The theme switcher sets `data-theme="light"|"dark"` on `<html>` (persisted in `l
 
 The configurator is progressive enhancement: without JavaScript the page keeps the default `192.0.2.10` / OpenCode prompts baked into the HTML (hidden configurator + a `<noscript>` note). With JavaScript, `site/app.js` validates the host (IPv4, IPv6 or hostname; no port, path or credentials) and rewrites every endpoint and install prompt in place, persists the choice in `localStorage` and the page URL (`?host=…&agent=…`), and shows the Copy buttons. The prompt template has four framework variants (§Onboarding prompt) and always includes the deploy-first step. Tests: `node --test tests/site-app.test.js` (CI runs it in the `site` job).
 
+**Cache busting:** asset references carry a 10-char SHA-256 content hash — `styles.css?v=<hash>`, `app.js?v=<hash>` — so a deploy never pairs new HTML with a browser-cached old CSS/JS (GitHub Pages sends `cache-control: max-age=600` and the asset URLs were otherwise unchanged between deploys). After editing either file, recompute its hash and update the `?v=` value; `tests/site-app.test.js` asserts both match. Ship HTML and asset changes in the same commit.
+
 ## gbrain / environment bookkeeping
 
 - Build log: `notes/agent-infra-build-log` (append per milestone).
