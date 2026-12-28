@@ -1,0 +1,223 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const {
+  AGENTS,
+  DEFAULT_HOST,
+  SERVICES,
+  TEMPLATE_SPEC,
+  buildPrompt,
+  normalizeHost,
+} = require("../site/app.js");
+
+const INDEX_PATH = path.join(__dirname, "..", "site", "index.html");
+const indexHtml = fs.readFileSync(INDEX_PATH, "utf8");
+
+function decodeText(html) {
+  return html
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+}
+
+function promptBlocks() {
+  const blocks = {};
+  const re = /<code\b[^>]*\bdata-prompt="([^"]+)"[^>]*>([\s\S]*?)<\/code>/g;
+  let match;
+  while ((match = re.exec(indexHtml))) {
+    blocks[match[1]] = decodeText(match[2]);
+  }
+  return blocks;
+}
+
+test("normalizeHost accepts addresses and rejects junk", () => {
+  const empty = normalizeHost("");
+  assert.equal(empty.ok, true);
+  assert.equal(empty.display, DEFAULT_HOST);
+  assert.equal(empty.isDefault, true);
+
+  const ipv4 = normalizeHost("  192.168.1.20  ");
+  assert.equal(ipv4.ok, true);
+  assert.equal(ipv4.host, "192.168.1.20");
+  assert.equal(ipv4.isDefault, false);
+
+  const host = normalizeHost("http://Homeserver.LAN/");
+  assert.equal(host.ok, true);
+  assert.equal(host.host, "homeserver.lan");
+  assert.equal(host.display, "homeserver.lan");
+
+  const ipv6 = normalizeHost("fd00::1");
+  assert.equal(ipv6.ok, true);
+  assert.equal(ipv6.host, "fd00::1");
+  assert.equal(ipv6.display, "[fd00::1]");
+
+  assert.equal(normalizeHost("[fd00::1]").display, "[fd00::1]");
+
+  for (const bad of [
+    "192.168.1.20:8789",
+    "192.168.1.20/path",
+    "192.168.1",
+    "999.1.1.1",
+    "01.2.3.4",
+    "a b",
+    "user@host",
+    "http://",
+    "<script>alert(1)</script>",
+    "a..b",
+    "-leading.example",
+    "x".repeat(254),
+  ]) {
+    assert.equal(normalizeHost(bad).ok, false, `expected reject: ${bad}`);
+  }
+});
+
+test("buildPrompt generates the OpenCode default prompt", () => {
+  const prompt = buildPrompt(SERVICES.claimd, "opencode", "10.0.0.5", true);
+  assert.match(prompt, /^Install the agent-infra claimd MCP server for me and connect it to my OpenCode agent\./);
+  assert.match(prompt, /Server: http:\/\/10\.0\.0\.5:8789\/mcp  \(MCP Streamable HTTP\)/);
+  assert.match(prompt, /Auth:   Authorization: Bearer \$CLAIMD_MCP_TOKEN/);
+  assert.match(prompt, /agent-infra-claimd\/main\/INSTALL\.md/);
+  assert.match(prompt, /agent-infra-claimd\/main\/docs\/DEPLOYMENT\.md/);
+  assert.match(prompt, /Deploy it on my server at 10\.0\.0\.5 if it is not already running there/);
+  assert.match(prompt, /mcp\.servers\.claimd \(type remote\)/);
+  assert.match(prompt, /~\/\.config\/opencode\/instructions\/agent-infra-claimd\.md/);
+  assert.match(prompt, /`instructions` array in `~\/\.config\/opencode\/opencode\.json`/);
+  assert.doesNotMatch(prompt, /undefined|<name>|<\/|agent-infra-mcp-stdio/);
+});
+
+test("each agent gets its own connect + always-on rules", () => {
+  const host = "10.0.0.5";
+  const url = "http://10.0.0.5:8789/mcp";
+
+  const nanoclaw = buildPrompt(SERVICES.claimd, "nanoclaw", host, true);
+  assert.match(nanoclaw, /agent-infra-mcp-stdio\.mjs/);
+  assert.match(nanoclaw, /AGENT_INFRA_MCP_NAME=claimd/);
+  assert.match(nanoclaw, new RegExp(`AGENT_INFRA_MCP_URL=${url.replace(/\./g, "\\.")}`));
+  assert.match(nanoclaw, /NO_PROXY=10\.0\.0\.5/);
+  assert.match(nanoclaw, /ncl groups config add-mcp-server --id <group-id> --name claimd/);
+  assert.match(nanoclaw, /group's CLAUDE\.md/);
+  assert.doesNotMatch(nanoclaw, /mcp\.servers\.claimd/);
+
+  const claude = buildPrompt(SERVICES.claimd, "claude", host, true);
+  assert.match(claude, /claude mcp add --transport http --scope user claimd \\\n    http:\/\/10\.0\.0\.5:8789\/mcp --header "Authorization: Bearer \$CLAIMD_MCP_TOKEN"/);
+  assert.match(claude, /~\/\.claude\/CLAUDE\.md/);
+  assert.match(claude, /agent-infra:claimd:start/);
+
+  const generic = buildPrompt(SERVICES.claimd, "generic", host, true);
+  assert.match(generic, /host's own MCP configuration format/);
+  assert.match(generic, /global AGENTS\.md/);
+  assert.match(generic, /agent-infra:claimd:start/);
+});
+
+test("every service and agent combination renders cleanly", () => {
+  for (const [id, spec] of Object.entries(SERVICES)) {
+    for (const agent of Object.keys(AGENTS)) {
+      const prompt = buildPrompt(spec, agent, "10.0.0.5", true);
+      assert.ok(prompt.includes(`http://10.0.0.5:${spec.port}/mcp`), `${id}/${agent} url`);
+      assert.ok(prompt.includes(`Bearer $${spec.env}`), `${id}/${agent} env`);
+      if (agent === "opencode") {
+        assert.ok(prompt.includes(`agent-infra-${id}.md`), `${id}/${agent} instructions file`);
+      } else {
+        assert.ok(prompt.includes(`agent-infra:${id}:start`), `${id}/${agent} marker`);
+      }
+      assert.ok(prompt.includes(`agent-infra-${id}/main/INSTALL.md`), `${id}/${agent} read link`);
+      assert.doesNotMatch(prompt, /undefined|\$\{/, `${id}/${agent} clean`);
+    }
+  }
+});
+
+test("generated prompts fit the desktop code block (no line wraps or scroll)", () => {
+  const host = "192.168.1.50";
+  const specs = Object.values(SERVICES).concat([TEMPLATE_SPEC]);
+  for (const spec of specs) {
+    for (const agent of Object.keys(AGENTS)) {
+      const prompt = buildPrompt(spec, agent, host, true);
+      for (const line of prompt.split("\n")) {
+        assert.ok(
+          line.length <= 105,
+          `${spec.service}/${agent}: line is ${line.length} chars: ${line}`
+        );
+      }
+    }
+  }
+});
+
+test("IPv6 hosts are bracketed in URLs and bare in NO_PROXY", () => {
+  const display = normalizeHost("fd00::1").display;
+  const opencode = buildPrompt(SERVICES.claimd, "opencode", display, true);
+  assert.match(opencode, /Server: http:\/\/\[fd00::1\]:8789\/mcp/);
+  const nanoclaw = buildPrompt(SERVICES.claimd, "nanoclaw", display, true);
+  assert.match(nanoclaw, /NO_PROXY=fd00::1;/);
+});
+
+test("the template prompt keeps its placeholders", () => {
+  const prompt = buildPrompt(TEMPLATE_SPEC, "opencode", DEFAULT_HOST, true);
+  assert.match(prompt, /Install the agent-infra <name> MCP server/);
+  assert.match(prompt, /agent-infra-<name>\/main\/INSTALL\.md/);
+  assert.match(prompt, /Server: http:\/\/192\.0\.2\.10:<port>\/mcp/);
+  assert.match(prompt, /Bearer \$<NAME>_MCP_TOKEN/);
+  assert.match(prompt, /mcp\.servers\.<name>/);
+  assert.match(prompt, /agent-infra-<name>\.md/);
+  assert.doesNotMatch(prompt, /undefined|\$\{/);
+});
+
+test("baked default prompts in index.html match buildPrompt()", () => {
+  const blocks = promptBlocks();
+  for (const [id, spec] of Object.entries(SERVICES)) {
+    assert.ok(blocks[id], `missing baked prompt for ${id}`);
+    assert.equal(
+      blocks[id],
+      buildPrompt(spec, "opencode", DEFAULT_HOST, true),
+      `baked prompt drift for ${id} — regenerate from site/app.js`
+    );
+  }
+  assert.ok(blocks.template, "missing baked template prompt");
+  assert.equal(
+    blocks.template,
+    buildPrompt(TEMPLATE_SPEC, "opencode", DEFAULT_HOST, true),
+    "baked template prompt drift — regenerate from site/app.js"
+  );
+});
+
+test("index.html carries the configurator, cards and first-party assets only", () => {
+  assert.match(indexHtml, /<script src="app\.js" defer><\/script>/);
+  assert.equal((indexHtml.match(/<script\b/g) || []).length, 1);
+  assert.equal((indexHtml.match(/<link\b[^>]*rel="stylesheet"/g) || []).length, 1);
+  assert.doesNotMatch(indexHtml, /<link\b[^>]*href="https?:/);
+  assert.doesNotMatch(indexHtml, /<script\b[^>]*src="https?:/);
+
+  assert.match(indexHtml, /id="server-host"/);
+  assert.match(indexHtml, /id="host-error"/);
+  assert.match(indexHtml, /id="setup"/);
+  assert.match(indexHtml, /id="config-reset"/);
+  assert.match(indexHtml, /data-copy="prompt-claimd"/);
+
+  const radios = [...indexHtml.matchAll(/<input\b[^>]*type="radio"[^>]*name="agent"[^>]*value="([^"]+)"/g)]
+    .map((m) => m[1]);
+  assert.deepEqual(radios.sort(), Object.keys(AGENTS).sort());
+
+  for (const id of Object.keys(SERVICES)) {
+    assert.match(indexHtml, new RegExp(`id="${id}"`), `missing card ${id}`);
+    assert.match(indexHtml, new RegExp(`href="#${id}"`), `missing index link ${id}`);
+  }
+
+  const articles = [...indexHtml.matchAll(/<article\b[^>]*>/g)].map((m) => m[0]);
+  assert.equal(articles.length, 6);
+  for (const tag of articles) {
+    const service = (tag.match(/data-service="([^"]+)"/) || [])[1];
+    const port = (tag.match(/data-port="([^"]+)"/) || [])[1];
+    const env = (tag.match(/data-env="([^"]+)"/) || [])[1];
+    const spec = SERVICES[service];
+    assert.ok(spec, `unknown service in card: ${service}`);
+    assert.equal(port, spec.port);
+    assert.equal(env, spec.env);
+  }
+
+  assert.equal((indexHtml.match(/<h4>What it does<\/h4>/g) || []).length, 6);
+  assert.equal((indexHtml.match(/<h4>Why you&rsquo;d want it<\/h4>/g) || []).length, 6);
+  assert.equal((indexHtml.match(/<h4>When your agent uses it<\/h4>/g) || []).length, 6);
+});

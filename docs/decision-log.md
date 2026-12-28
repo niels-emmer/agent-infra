@@ -102,3 +102,18 @@
 **Rejected:** README-only (agents only read it if pointed at); skill-only (not guaranteed to fire for "claim before editing"); umbrella-only instructions (users who install one service never see them); automatic global-instruction edits by the service (no host access at runtime).
 
 **Invariant:** MCP `instructions` / tool descriptions / `help` / `AGENT-USAGE.md` / `INSTALL.md` / site prompt / this doc and `CONVENTIONS.md` change together when a trigger or tool changes.
+
+## 2026-12-28 — website refresh: what/why/when cards + install configurator
+
+**Context:** the page listed the six services and a quick install prompt per card, but did not say what each service does or why you would want it; every sample hard-coded `192.0.2.10` and the OpenCode prompt (NanoClaw needs the stdio bridge, other hosts use their own config), and there was no deploy step.
+
+**Decision:**
+- **Card structure:** what it does → why you'd want it (the problem it removes, in a callout) → when your agent uses it (the AGENT-USAGE triggers) → repo/docs/AGENT-USAGE links + endpoint → copyable prompt. New "When your agent reaches for which" moment → service table (stacked cards under 680 px).
+- **Configurator above the cards:** server address (IPv4/IPv6/hostname, validated; no port/path/credentials) + single-select agent (OpenCode, NanoClaw, Claude Code, generic AGENTS.md host). Rewrites every `.endpoint` and every prompt live; persists in `localStorage` and `?host=…&agent=…`; Reset to defaults.
+- **Prompt template:** one `buildPrompt()` in `site/app.js`; read list adds `docs/DEPLOYMENT.md` and a deploy-first sentence ("Deploy it on my server at <host> if it is not already running there"); framework blocks: OpenCode (`mcp.servers.<name>` + `instructions` array), NanoClaw (shared stdio bridge + `ncl groups config add-mcp-server`, deliberately not a plain type:http entry), Claude Code (`claude mcp add --transport http --scope user` + user-level `CLAUDE.md`), generic (`AGENTS.md` + host's own MCP config).
+- **First-party JS only:** `site/app.js`, no build, no external fonts/scripts/trackers. Default OpenCode + `192.0.2.10` prompts stay baked in `index.html` for no-JS; `tests/site-app.test.js` asserts they equal `buildPrompt()` and that every generated prompt line fits the desktop block.
+- **Visual refresh:** kept the cream/amber identity, banner and icons; tightened hero/lede width, section rhythm, card anatomy, prompt bar + copy button, focus rings, dark-mode styles.
+
+**Rejected:** multi-select tabs per card (single agent per prompt is simpler; the address and agent are the only variables), per-card hand-written prompt copies (drift), horizontal-scroll-only mobile table (unreadable clipping), a backend/templating step (Pages is static).
+
+**Note:** `docs/CONVENTIONS.md` §Website + §Onboarding prompt and `AGENTS.md` record the app.js exception and the baked-prompt invariant; CI's `site` job runs `node --check` and the Node tests.

@@ -1,0 +1,459 @@
+/* agent-infra site — install configurator.
+ * First-party, no dependencies, no network calls. Progressive enhancement:
+ * the default OpenCode + 192.0.2.10 examples are baked into index.html, and
+ * this file rewrites them as the visitor changes the server address or agent.
+ */
+(function () {
+  "use strict";
+
+  var DEFAULT_HOST = "192.0.2.10";
+  var DEFAULT_AGENT = "opencode";
+  var STORAGE_KEY = "agent-infra.site.config";
+  var SUITE_DOCS = "https://raw.githubusercontent.com/niels-emmer/agent-infra/main";
+
+  var AGENTS = {
+    opencode: {
+      label: "OpenCode",
+      hint: "Registers a remote MCP server as mcp.servers.<name> in ~/.config/opencode/opencode.json and adds the usage rules to the instructions array.",
+    },
+    nanoclaw: {
+      label: "NanoClaw",
+      hint: "Registers through the shared stdio bridge — plain type:http entries collide in the container's opencode — and puts the usage rules in the group's CLAUDE.md.",
+    },
+    claude: {
+      label: "Claude Code",
+      hint: "Adds a remote HTTP server with claude mcp add at user scope and appends the usage rules to your user-level CLAUDE.md.",
+    },
+    generic: {
+      label: "AGENTS.md host",
+      hint: "For an AGENTS.md host (Codex, Cursor, other): connect it with that host's own MCP configuration format and append the usage rules to your global AGENTS.md.",
+    },
+  };
+
+  var SERVICES = {
+    claimd: { service: "claimd", port: "8789", env: "CLAIMD_MCP_TOKEN" },
+    atlas: { service: "atlas", port: "8790", env: "ATLAS_MCP_TOKEN" },
+    keyward: { service: "keyward", port: "8791", env: "KEYWARD_MCP_TOKEN" },
+    signalhub: { service: "signalhub", port: "8792", env: "SIGNALHUB_MCP_TOKEN" },
+    blackbox: { service: "blackbox", port: "8793", env: "BLACKBOX_MCP_TOKEN" },
+    "browser-qa-mcp": { service: "browser-qa-mcp", port: "8794", env: "BROWSER_QA_MCP_TOKEN" },
+  };
+
+  var TEMPLATE_SPEC = { service: "<name>", port: "<port>", env: "<NAME>_MCP_TOKEN" };
+
+  var HOST_ERROR = "Enter a hostname or IP address only — no port, path or spaces.";
+
+  function fail() {
+    return { ok: false, error: HOST_ERROR };
+  }
+
+  /* Validate and normalise the server address.
+   * Accepts IPv4, IPv6 (bracketed or bare) and hostnames. Strips a leading
+   * scheme and trailing slashes, rejects ports, paths and credentials. */
+  function normalizeHost(raw) {
+    var value = typeof raw === "string" ? raw.trim() : "";
+    if (value === "") {
+      return { ok: true, host: DEFAULT_HOST, display: DEFAULT_HOST, isDefault: true };
+    }
+    value = value.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+    if (value === "" || /[\s/@]/.test(value)) return fail();
+
+    var v6 = null;
+    if (value.charAt(0) === "[" && value.charAt(value.length - 1) === "]") {
+      v6 = value.slice(1, -1);
+    } else if (value.indexOf(":") !== -1) {
+      v6 = value;
+    }
+    if (v6 !== null) {
+      if (!/^[0-9a-fA-F:.]+$/.test(v6)) return fail();
+      try {
+        var parsed = new URL("http://[" + v6 + "]/");
+        var norm = parsed.hostname.replace(/^\[|\]$/g, "");
+        if (norm.indexOf(":") === -1) return fail();
+        return { ok: true, host: norm, display: "[" + norm + "]", isDefault: false };
+      } catch (err) {
+        return fail();
+      }
+    }
+
+    if (/^[0-9.]+$/.test(value)) {
+      var parts = value.split(".");
+      if (parts.length !== 4) return fail();
+      for (var i = 0; i < parts.length; i += 1) {
+        var p = parts[i];
+        if (!/^(0|[1-9][0-9]{0,2})$/.test(p) || Number(p) > 255) return fail();
+      }
+      return { ok: true, host: value, display: value, isDefault: false };
+    }
+
+    if (value.length > 253) return fail();
+    var labels = value.split(".");
+    for (var j = 0; j < labels.length; j += 1) {
+      if (!/^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/.test(labels[j])) return fail();
+    }
+    var lower = value.toLowerCase();
+    return { ok: true, host: lower, display: lower, isDefault: false };
+  }
+
+  /* Build the install prompt for one service (or the <name> template) and one
+   * agent. host is the URL form (IPv6 already bracketed). deployFirst adds the
+   * deploy step and docs/DEPLOYMENT.md to the reading list. */
+  function buildPrompt(spec, agent, host, deployFirst) {
+    var service = spec.service;
+    var port = spec.port;
+    var env = spec.env;
+    var a = Object.prototype.hasOwnProperty.call(AGENTS, agent) ? agent : DEFAULT_AGENT;
+    var hostRaw = host.replace(/^\[|\]$/g, "");
+    var url = "http://" + host + ":" + port + "/mcp";
+    var base = "https://raw.githubusercontent.com/niels-emmer/agent-infra-" + service + "/main";
+    var to = a === "generic" ? "my coding agent" : "my " + AGENTS[a].label + " agent";
+    var authSuffix =
+      a === "opencode"
+        ? "token in ~/.config/opencode/agent-infra.env"
+        : "token from the server's .env";
+
+    var lines = [
+      "Install the agent-infra " + service + " MCP server for me and connect it to " + to + ".",
+      "",
+      "Read these first:",
+      "- " + base + "/INSTALL.md",
+      "- " + base + "/API.md",
+      "- " + base + "/AGENT-USAGE.md",
+    ];
+    if (deployFirst) lines.push("- " + base + "/docs/DEPLOYMENT.md");
+    lines.push(
+      "",
+      "Server: " + url + "  (MCP Streamable HTTP)",
+      "Auth:   Authorization: Bearer $" + env + "   (" + authSuffix + ")",
+      ""
+    );
+    if (deployFirst) {
+      lines.push(
+        "Deploy it on my server at " + host + " if it is not already running there",
+        "(follow docs/DEPLOYMENT.md).",
+        ""
+      );
+    }
+
+    if (a === "opencode") {
+      lines.push(
+        "Add it to my OpenCode MCP config as mcp.servers." + service + " (type remote), then",
+        "verify with initialize + tools/list and call the `help` tool. Then make the usage",
+        "rules always-on: copy the block from AGENT-USAGE.md into my agent's global",
+        "instructions. For OpenCode, write it to",
+        "`~/.config/opencode/instructions/agent-infra-" + service + ".md` and add that path",
+        "to the `instructions` array in `~/.config/opencode/opencode.json`. Confirm the",
+        "instruction file is loaded and call `help`."
+      );
+    } else if (a === "nanoclaw") {
+      lines.push(
+        "Register it with my NanoClaw agent through the shared stdio bridge — not a plain",
+        "type:http MCP entry, because the group container's opencode keys remote bearer",
+        "headers per host. Use `agent-infra-mcp-stdio.mjs` with env",
+        "AGENT_INFRA_MCP_NAME=" + service + ", AGENT_INFRA_MCP_URL=" + url + ",",
+        "AGENT_INFRA_MCP_TOKEN, and NO_PROXY=" + hostRaw + "; add it with",
+        "`ncl groups config add-mcp-server --id <group-id> --name " + service + "` and mirror",
+        "the entry into the group's container.json (see",
+        SUITE_DOCS + "/docs/CONVENTIONS.md).",
+        "Put the token in the group folder's `" + service + ".token` (mode 600). Make the",
+        "usage rules always-on: append the delimited block from AGENT-USAGE.md to the",
+        "group's CLAUDE.md (or the global",
+        "groups/CLAUDE.md), replacing any existing block between the",
+        "`agent-infra:" + service + ":start` / `agent-infra:" + service + ":end` markers.",
+        "Sync container.json, restart the group, verify with initialize + tools/list",
+        "and call `help`."
+      );
+    } else if (a === "claude") {
+      lines.push(
+        "Store the token as $" + env + " in your environment (never commit it), then add it",
+        "to Claude Code as a remote HTTP MCP server at user scope:",
+        "  claude mcp add --transport http --scope user " + service + " \\",
+        '    ' + url + ' --header "Authorization: Bearer $' + env + '"',
+        "Make the usage rules always-on: append the delimited block from AGENT-USAGE.md to",
+        "my user-level CLAUDE.md (~/.claude/CLAUDE.md), replacing any existing block",
+        "between the `agent-infra:" + service + ":start` / `agent-infra:" + service + ":end`",
+        "markers. Verify with `claude mcp list` (or `/mcp` inside Claude Code), then call `help`."
+      );
+    } else {
+      lines.push(
+        "Connect it to my agent as a remote HTTP MCP server (Streamable HTTP) using this",
+        "host's own MCP configuration format, with header `Authorization: Bearer $" + env + "`.",
+        "Make the usage rules always-on: append the delimited block from AGENT-USAGE.md to",
+        "my global AGENTS.md, replacing any existing block between the",
+        "`agent-infra:" + service + ":start` / `agent-infra:" + service + ":end` markers.",
+        "Verify with initialize + tools/list and call `help`."
+      );
+    }
+    return lines.join("\n");
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).then(
+        function () { return true; },
+        function () { return legacyCopy(text); }
+      );
+    }
+    return Promise.resolve(legacyCopy(text));
+  }
+
+  function legacyCopy(text) {
+    var area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.top = "0";
+    area.style.left = "-9999px";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    var ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch (err) {
+      ok = false;
+    }
+    document.body.removeChild(area);
+    return ok;
+  }
+
+  function init() {
+    var setup = document.getElementById("setup");
+    var hostInput = document.getElementById("server-host");
+    var hostError = document.getElementById("host-error");
+    if (!setup || !hostInput || !hostError) return;
+
+    var radioInputs = Array.prototype.slice.call(
+      document.querySelectorAll('input[name="agent"]')
+    );
+    var agentHint = document.getElementById("agent-hint");
+    var statusAgent = document.getElementById("status-agent");
+    var statusHost = document.getElementById("status-host");
+    var statusNote = document.getElementById("status-note");
+    var resetButton = document.getElementById("config-reset");
+    var liveStatus = document.getElementById("live-status");
+
+    var state = {
+      hostRaw: DEFAULT_HOST,
+      hostDisplay: DEFAULT_HOST,
+      hostIsDefault: true,
+      agent: DEFAULT_AGENT,
+      showError: false,
+    };
+
+    var announceTimer = null;
+    function announce(message) {
+      if (!liveStatus) return;
+      liveStatus.textContent = "";
+      clearTimeout(announceTimer);
+      announceTimer = setTimeout(function () {
+        liveStatus.textContent = message;
+      }, 40);
+    }
+
+    function loadInitial() {
+      var hostParam = null;
+      var agentParam = null;
+      try {
+        var params = new URLSearchParams(window.location.search);
+        hostParam = params.get("host");
+        agentParam = params.get("agent");
+      } catch (err) {
+        hostParam = null;
+        agentParam = null;
+      }
+      if (hostParam === null && agentParam === null) {
+        try {
+          var stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "null");
+          if (stored && typeof stored === "object") {
+            if (typeof stored.host === "string") hostParam = stored.host;
+            if (typeof stored.agent === "string") agentParam = stored.agent;
+          }
+        } catch (err) {
+          /* ignore unavailable storage */
+        }
+      }
+      if (agentParam && Object.prototype.hasOwnProperty.call(AGENTS, agentParam)) {
+        state.agent = agentParam;
+      }
+      if (typeof hostParam === "string") {
+        var parsed = normalizeHost(hostParam);
+        if (parsed.ok && !parsed.isDefault) {
+          state.hostRaw = parsed.host;
+          state.hostDisplay = parsed.display;
+          state.hostIsDefault = false;
+        }
+      }
+      hostInput.value = state.hostIsDefault ? "" : state.hostRaw;
+      radioInputs.forEach(function (radio) {
+        radio.checked = radio.value === state.agent;
+      });
+    }
+
+    function persist() {
+      try {
+        if (state.hostIsDefault && state.agent === DEFAULT_AGENT) {
+          window.localStorage.removeItem(STORAGE_KEY);
+        } else {
+          window.localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+              host: state.hostIsDefault ? "" : state.hostRaw,
+              agent: state.agent,
+            })
+          );
+        }
+      } catch (err) {
+        /* ignore unavailable storage */
+      }
+      try {
+        var url = new URL(window.location.href);
+        if (state.hostIsDefault) {
+          url.searchParams.delete("host");
+        } else {
+          url.searchParams.set("host", state.hostRaw);
+        }
+        if (state.agent === DEFAULT_AGENT) {
+          url.searchParams.delete("agent");
+        } else {
+          url.searchParams.set("agent", state.agent);
+        }
+        window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+      } catch (err) {
+        /* ignore history restrictions */
+      }
+    }
+
+    function render() {
+      var agent = AGENTS[state.agent] || AGENTS[DEFAULT_AGENT];
+      var scopes = document.querySelectorAll("[data-service][data-port][data-env]");
+      for (var i = 0; i < scopes.length; i += 1) {
+        var scope = scopes[i];
+        var spec = {
+          service: scope.dataset.service,
+          port: scope.dataset.port,
+          env: scope.dataset.env,
+        };
+        var endpoint = scope.querySelector(".endpoint");
+        if (endpoint) {
+          endpoint.textContent = "http://" + state.hostDisplay + ":" + spec.port + "/mcp";
+        }
+        var prompt = scope.querySelector("[data-prompt]");
+        if (prompt) {
+          prompt.textContent = buildPrompt(spec, state.agent, state.hostDisplay, true);
+        }
+      }
+      if (agentHint) agentHint.textContent = agent.hint;
+      if (statusAgent) statusAgent.textContent = agent.label;
+      if (statusHost) statusHost.textContent = state.hostDisplay;
+      if (statusNote) statusNote.textContent = state.hostIsDefault ? " (example address)" : "";
+      if (resetButton) {
+        resetButton.hidden = state.hostIsDefault && state.agent === DEFAULT_AGENT;
+      }
+    }
+
+    function applyHost(raw, showErrorNow) {
+      var parsed = normalizeHost(raw);
+      if (parsed.ok) {
+        state.hostRaw = parsed.host;
+        state.hostDisplay = parsed.display;
+        state.hostIsDefault = parsed.isDefault;
+        state.showError = false;
+      } else if (showErrorNow) {
+        state.showError = true;
+      }
+      hostInput.setAttribute("aria-invalid", state.showError ? "true" : "false");
+      hostError.hidden = !state.showError;
+      render();
+      if (parsed.ok) persist();
+    }
+
+    hostInput.addEventListener("input", function () {
+      applyHost(hostInput.value, false);
+    });
+
+    hostInput.addEventListener("change", function () {
+      applyHost(hostInput.value, true);
+      var parsed = normalizeHost(hostInput.value);
+      if (parsed.ok) {
+        if (!parsed.isDefault) hostInput.value = parsed.host;
+        announce(
+          state.hostIsDefault
+            ? "Using the example server address"
+            : "Showing prompts for " + state.hostDisplay
+        );
+      }
+    });
+
+    radioInputs.forEach(function (radio) {
+      radio.addEventListener("change", function () {
+        if (!radio.checked) return;
+        state.agent = radio.value;
+        render();
+        persist();
+        announce("Showing " + AGENTS[state.agent].label + " prompts");
+      });
+    });
+
+    if (resetButton) {
+      resetButton.addEventListener("click", function () {
+        hostInput.value = "";
+        state.hostRaw = DEFAULT_HOST;
+        state.hostDisplay = DEFAULT_HOST;
+        state.hostIsDefault = true;
+        state.agent = DEFAULT_AGENT;
+        state.showError = false;
+        hostInput.setAttribute("aria-invalid", "false");
+        hostError.hidden = true;
+        radioInputs.forEach(function (radio) {
+          radio.checked = radio.value === DEFAULT_AGENT;
+        });
+        render();
+        persist();
+        announce("Reset to the default examples");
+        hostInput.focus();
+      });
+    }
+
+    var copyButtons = document.querySelectorAll("[data-copy]");
+    Array.prototype.forEach.call(copyButtons, function (button) {
+      button.addEventListener("click", function () {
+        var target = document.getElementById(button.dataset.copy);
+        if (!target) return;
+        copyText(target.textContent || "").then(function (ok) {
+          button.textContent = ok ? "Copied" : "Copy failed";
+          button.classList.toggle("copied", ok);
+          announce(ok ? "Copied install prompt to the clipboard" : "Copy failed — select the text and copy manually");
+          clearTimeout(button._copyTimer);
+          button._copyTimer = setTimeout(function () {
+            button.textContent = "Copy";
+            button.classList.remove("copied");
+          }, 1600);
+        });
+      });
+    });
+
+    loadInitial();
+    render();
+  }
+
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = {
+      AGENTS: AGENTS,
+      DEFAULT_AGENT: DEFAULT_AGENT,
+      DEFAULT_HOST: DEFAULT_HOST,
+      SERVICES: SERVICES,
+      TEMPLATE_SPEC: TEMPLATE_SPEC,
+      buildPrompt: buildPrompt,
+      normalizeHost: normalizeHost,
+    };
+    return;
+  }
+
+  if (typeof document === "undefined") return;
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();

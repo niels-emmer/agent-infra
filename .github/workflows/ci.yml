@@ -65,7 +65,7 @@ jobs:
         run: cargo audit
 
   site:
-    name: Site — HTML/CSS sanity
+    name: Site — HTML/CSS/JS sanity
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -73,4 +73,8 @@ jobs:
         run: |
           test -f site/index.html
           test -f site/styles.css
+          test -f site/app.js
           grep -q '<title>agent-infra' site/index.html
+          node --check site/app.js
+      - name: Test site configurator
+        run: node --test tests/site-app.test.js

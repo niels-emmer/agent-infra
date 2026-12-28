@@ -78,6 +78,8 @@ Modules: `config`/`cli` (env, logging JSON, healthcheck, shutdown), `token` (loa
 
 `<NAME>` is the project name uppercased with `-` → `_` (e.g. `browser-qa-mcp` → `BROWSER_QA_MCP_TOKEN`). The same wording works for all six services.
 
+The canonical prompt is the OpenCode "connect" form below. The website's configurator generates variants of it: the visitor's server address in place of `192.0.2.10`, a deploy-first step linking `docs/DEPLOYMENT.md` (read by the agent when the service is not running yet), and the connect + always-on step for the chosen host — OpenCode, NanoClaw (shared stdio bridge in [Tokens & client config](#tokens--client-config)), Claude Code (`claude mcp add --transport http`, user-level `CLAUDE.md`) or a generic `AGENTS.md` host. Keep the canonical prompt, the baked default prompts in `site/index.html` and `buildPrompt()` in `site/app.js` in sync; `tests/site-app.test.js` asserts the baked defaults equal the generator output.
+
 ```
 Install the agent-infra <Name> MCP server for me.
 
@@ -112,7 +114,9 @@ instruction file is loaded and call `help`.
 
 ## Website
 
-`site/index.html` + `site/styles.css`, static, no build, no external fonts. One page; a section per project (tagline, what, endpoint, repo + docs links, the install prompt); conventions summary; footer. Pages via Actions (`.github/workflows/pages.yml`). Update the page in the same change that ships a project.
+`site/index.html` + `site/styles.css` + `site/app.js` — static, no build, no external fonts or third-party scripts. One page: hero; a configurator for the server address and agent; a section per project (name + tagline, what it does, why you'd want it, when the agent should use it, endpoint, repo + docs links, install prompt); a moment → service table; conventions summary; footer. Pages via Actions (`.github/workflows/pages.yml`). Update the page in the same change that ships a project.
+
+The configurator is progressive enhancement: without JavaScript the page keeps the default `192.0.2.10` / OpenCode prompts baked into the HTML (hidden configurator + a `<noscript>` note). With JavaScript, `site/app.js` validates the host (IPv4, IPv6 or hostname; no port, path or credentials) and rewrites every endpoint and install prompt in place, persists the choice in `localStorage` and the page URL (`?host=…&agent=…`), and shows the Copy buttons. The prompt template has four framework variants (§Onboarding prompt) and always includes the deploy-first step. Tests: `node --test tests/site-app.test.js` (CI runs it in the `site` job).
 
 ## gbrain / environment bookkeeping
 

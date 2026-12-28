@@ -16,10 +16,17 @@ cargo build --release --locked
 
 CI runs the same on push to `main` and PRs (`.github/workflows/ci.yml`). Pages deploys `site/` (`.github/workflows/pages.yml`).
 
+Site checks (run in CI's `site` job):
+
+```sh
+node --check site/app.js
+node --test tests/site-app.test.js
+```
+
 ## Architecture map
 
 - `kit/` — shared crate `agent-infra-kit`: token loading/compare (`token`), bearer + security-header/health helpers + graceful shutdown (`http`), MCP tool/result/args helpers (`mcp`, `args`), OpenAPI builder with `x-mcp-tools` (`openapi`), SQLite wrapper + migrations (`sqlite`), logging/healthcheck/env helpers (`cli`), optional MCP HTTP client behind feature `client` (`mcp_client`).
-- `site/index.html`, `site/styles.css` — the single-page showcase (static, no build). One section per project, added as each project ships.
+- `site/index.html`, `site/styles.css`, `site/app.js` — the single-page showcase (static, no build; one small first-party script). What/why/when card per project, a server-address + agent configurator (`app.js`) that rewrites endpoints and prompts (OpenCode, NanoClaw, Claude Code, generic AGENTS.md host), baked default prompts for no-JS, moment → service table. Tests in `tests/site-app.test.js`.
 - `docs/PLAN.md` — the authoritative build plan and settled decisions.
 - `docs/CONVENTIONS.md` — the uniform conventions every service follows.
 - `docs/AGENT-USAGE.md` — the combined agent usage contract (when to call claimd, atlas, keyward, signalhub, blackbox, browser-qa-mcp) and how the per-service rules are installed into any agent host; companion skill in `skills/agent-infra-services/SKILL.md`.
@@ -32,7 +39,7 @@ CI runs the same on push to `main` and PRs (`.github/workflows/ci.yml`). Pages d
 - Every service repo mirrors `CONVENTIONS.md`; update this repo and the convention copy together.
 - **Agent usage contract stays in sync:** a service's MCP `instructions`, tool descriptions, `help` text and `AGENT-USAGE.md` must carry the same when-to-use triggers; `INSTALL.md`, the website prompts and this repo's `docs/CONVENTIONS.md` / `docs/AGENT-USAGE.md` change together when a trigger or tool changes.
 - Pages workflow needs `actions: read` in permissions (deploy-pages lists the artifact through the Actions API — see doom4cyd's pages.yml comment).
-- Website is static HTML/CSS; no external fonts/JS. Keep it accessible and honest.
+- Website is static HTML/CSS with one small first-party `site/app.js` (no build, no external fonts/scripts/trackers). Baked default prompts in `site/index.html` must equal `buildPrompt()` in `site/app.js` (`node --test tests/site-app.test.js`). Keep it accessible and honest.
 - The kit's `MCP_TOKEN_FILE` must win over `MCP_TOKEN`; never log secret values or Authorization headers.
 - Commit bodies for non-trivial changes carry `[ai]` + the lifecycle report. Repo-local git identity: `niels-emmer <80741632+niels-emmer@users.noreply.github.com>`.
 

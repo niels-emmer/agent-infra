@@ -5,7 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>agent-infra — infrastructure for agents</title>
   <meta name="description" content="agent-infra: six small self-hosted MCP services for a private LAN — claim & lease broker, service catalogue, capability gateway, event inbox, agent run ledger and a shared browser QA service.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="agent-infra-icon.jpeg">
   <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+  <noscript><style>.configurator { display: none; }</style></noscript>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true" focusable="false">
@@ -25,13 +29,14 @@
          alt="agent-infra — built for agents and claws: LAN-only, zero UI. Six services around a shared kit: claimd, atlas, keyward, signalhub, blackbox and browser-qa.">
     <h1>Infrastructure for agents, not people.</h1>
     <p class="lede">
-      Six small self-hosted MCP services — five in Rust, one in TypeScript — that give the OpenCode
-      coding environment and the NanoClaw agent team shared infrastructure on a private LAN:
-      coordinate, discover, gatekeep, listen, remember and verify web pages. Agents are the users;
-      there is no UI.
+      Six small self-hosted MCP services — five in Rust, one in TypeScript — that give coding
+      agents shared infrastructure on a private LAN: coordinate, discover, gatekeep, listen,
+      remember and verify web pages. Built for OpenCode and NanoClaw; any MCP host can connect.
+      Agents are the users; there is no UI.
     </p>
     <p class="meta">
       <a href="https://github.com/niels-emmer/agent-infra"><svg aria-hidden="true" focusable="false"><use href="#ic-code"/></svg>GitHub</a>
+      <a href="https://github.com/niels-emmer/agent-infra/blob/main/docs/AGENT-USAGE.md"><svg aria-hidden="true" focusable="false"><use href="#ic-doc"/></svg>Agent usage</a>
       <a href="https://github.com/niels-emmer/agent-infra/blob/main/docs/CONVENTIONS.md"><svg aria-hidden="true" focusable="false"><use href="#ic-doc"/></svg>Conventions</a>
       <a href="https://github.com/niels-emmer/agent-infra/blob/main/CHANGELOG.md"><svg aria-hidden="true" focusable="false"><use href="#ic-doc"/></svg>Changelog</a>
     </p>
@@ -39,10 +44,44 @@
 
   <main>
     <section id="projects">
-      <h2>Projects</h2>
+      <h2>Six services, one job each</h2>
       <p class="section-intro" id="projects-intro">Six services that give agents the shared infrastructure a private LAN needs: a broker so parallel agents don&rsquo;t step on each other, a map of what exists and whether it&rsquo;s up, one gated front door with an audit trail, an inbox for events, a ledger of what agents did and cost, and a browser they can ask to check a page. Each is an MCP server over Streamable HTTP with a token-protected HTTP API.</p>
 
-      <nav aria-label="Projects on this page">
+      <noscript><p class="noscript-note">JavaScript is off — the examples below show the default <code>192.0.2.10</code> address and OpenCode prompts.</p></noscript>
+
+      <section class="configurator" id="setup" aria-labelledby="config-title">
+        <div class="config-head">
+          <h3 id="config-title">Make the samples yours</h3>
+          <p class="config-sub">Enter your home server&rsquo;s address and pick your agent — every endpoint and install prompt below updates. Nothing is sent anywhere.</p>
+        </div>
+        <div class="config-grid">
+          <div class="field">
+            <label for="server-host">Server address</label>
+            <input id="server-host" name="server-host" type="text" inputmode="url" autocomplete="off"
+                   autocapitalize="off" spellcheck="false" placeholder="192.0.2.10"
+                   aria-describedby="host-hint host-error">
+            <p class="field-hint" id="host-hint">LAN IP or hostname only — each service keeps its own port. Default examples use the RFC 5737 placeholder <code>192.0.2.10</code>.</p>
+            <p class="field-error" id="host-error" hidden>Enter a hostname or IP address only — no port, path or spaces (e.g. <code>192.168.1.20</code> or <code>homeserver.local</code>).</p>
+          </div>
+          <fieldset class="field agent-field">
+            <legend>Agent</legend>
+            <div class="agent-options">
+              <label><input type="radio" name="agent" value="opencode" checked><span>OpenCode</span></label>
+              <label><input type="radio" name="agent" value="nanoclaw"><span>NanoClaw</span></label>
+              <label><input type="radio" name="agent" value="claude"><span>Claude Code</span></label>
+              <label><input type="radio" name="agent" value="generic"><span>Other (AGENTS.md)</span></label>
+            </div>
+            <p class="field-hint" id="agent-hint">Registers a remote MCP server as mcp.servers.&lt;name&gt; in ~/.config/opencode/opencode.json and adds the usage rules to the instructions array.</p>
+          </fieldset>
+        </div>
+        <div class="config-foot">
+          <p class="config-status" id="config-status">Showing prompts for <strong id="status-agent">OpenCode</strong> at <code id="status-host">192.0.2.10</code><span id="status-note"> (example address)</span>.</p>
+          <button type="button" class="reset" id="config-reset" hidden>Reset to defaults</button>
+        </div>
+        <p class="visually-hidden" id="live-status" role="status" aria-live="polite"></p>
+      </section>
+
+      <nav aria-label="Services on this page">
         <ul class="project-index">
           <li><a href="#claimd"><span class="pi-icon"><svg aria-hidden="true" focusable="false"><use href="#ic-lock"/></svg></span><span class="pi-text"><span class="pi-name">claimd</span><span class="pi-desc">claim &amp; lease broker</span></span></a></li>
           <li><a href="#atlas"><span class="pi-icon"><svg aria-hidden="true" focusable="false"><use href="#ic-map"/></svg></span><span class="pi-text"><span class="pi-name">atlas</span><span class="pi-desc">service catalogue &amp; health oracle</span></span></a></li>
@@ -53,9 +92,7 @@
         </ul>
       </nav>
 
-      <p class="example-note">Examples below use <code>192.0.2.10</code> as an example server address — replace it with your server&rsquo;s LAN IP.</p>
-
-      <article class="project" id="claimd">
+      <article class="project" id="claimd" data-service="claimd" data-port="8789" data-env="CLAIMD_MCP_TOKEN">
         <div class="project-head">
           <span class="project-icon"><svg aria-hidden="true" focusable="false"><use href="#ic-lock"/></svg></span>
           <div class="project-title">
@@ -65,36 +102,61 @@
           <span class="badge port">port 8789</span>
           <span class="badge">Rust</span>
         </div>
-        <p>TTL-bounded leases give parallel OpenCode sessions and NanoClaw agents mutual exclusion on repos, branches, ports, stacks, devices and databases — claim before you edit or deploy, renew while you work, release when done.</p>
+        <div class="project-body">
+          <div class="fact">
+            <h4>What it does</h4>
+            <p>TTL-bounded leases on named resources. Agents claim the narrowest key — repo, branch, port, stack, device or database — renew while they work and release when done. Exclusive or shared; claims are atomic in SQLite, and expired or released leases never block.</p>
+          </div>
+          <div class="fact why">
+            <h4>Why you&rsquo;d want it</h4>
+            <p>Parallel sessions collide: two agents edit the same branch, bind the same port, or deploy the same stack at once. claimd turns &ldquo;hope they don&rsquo;t overlap&rdquo; into a lease with an owner, a TTL and an explicit conflict answer.</p>
+          </div>
+        </div>
+        <div class="when">
+          <h4>When your agent uses it</h4>
+          <ul>
+            <li>Before editing files, creating a branch, deploying a stack, binding a port, or touching a device/db — claim the narrowest key.</li>
+            <li>Coordinate across agents: <code>claim</code> &rarr; work &rarr; <code>release</code>, <code>renew</code> before the TTL expires, <code>who</code> / <code>list_leases</code> to inspect, <code>await_claim</code> to wait.</li>
+            <li>Read-only queries need no lease; if <code>granted</code> is <code>false</code>, read <code>conflicts</code> — never steal, always release in a <code>finally</code>.</li>
+          </ul>
+        </div>
         <p class="links">
           <a href="https://github.com/niels-emmer/agent-infra-claimd">repo</a><span class="sep">·</span>
           <a href="https://github.com/niels-emmer/agent-infra-claimd/blob/main/API.md">API</a><span class="sep">·</span>
           <a href="https://github.com/niels-emmer/agent-infra-claimd/blob/main/INSTALL.md">INSTALL</a><span class="sep">·</span>
-          <code>http://192.0.2.10:8789/mcp</code>
+          <a href="https://github.com/niels-emmer/agent-infra-claimd/blob/main/AGENT-USAGE.md">AGENT-USAGE</a>
+          <code class="endpoint">http://192.0.2.10:8789/mcp</code>
         </p>
-        <p class="prompt-label">Ask your agent to install it</p>
-        <pre><code>Install the agent-infra claimd MCP server for me.
+        <div class="prompt">
+          <div class="prompt-bar">
+            <p class="prompt-label">Ask your agent to install it</p>
+            <button class="copy" type="button" data-copy="prompt-claimd" aria-label="Copy claimd install prompt">Copy</button>
+          </div>
+          <pre><code id="prompt-claimd" data-prompt="claimd">Install the agent-infra claimd MCP server for me and connect it to my OpenCode agent.
 
 Read these first:
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-claimd/main/INSTALL.md
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-claimd/main/API.md
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-claimd/main/AGENT-USAGE.md
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-claimd/main/docs/DEPLOYMENT.md
 
 Server: http://192.0.2.10:8789/mcp  (MCP Streamable HTTP)
 Auth:   Authorization: Bearer $CLAIMD_MCP_TOKEN   (token in ~/.config/opencode/agent-infra.env)
 
-Add it to my OpenCode MCP config as mcp.servers.claimd (type remote), then verify
-with initialize + tools/list and call the `help` tool. Then make the usage rules
-always-on: copy the block from AGENT-USAGE.md into my agent's global instructions.
-For OpenCode, write it to `~/.config/opencode/instructions/agent-infra-claimd.md`
-and add that path to the `instructions` array in `~/.config/opencode/opencode.json`.
-For other hosts, append the delimited block to my global `AGENTS.md` (or `CLAUDE.md`
-for Claude Code), replacing any existing block between the
-`agent-infra:claimd:start` / `agent-infra:claimd:end` markers. Confirm the instruction
-file is loaded and call `help`.</code></pre>
+Deploy it on my server at 192.0.2.10 if it is not already running there
+(follow docs/DEPLOYMENT.md).
+
+Add it to my OpenCode MCP config as mcp.servers.claimd (type remote), then
+verify with initialize + tools/list and call the `help` tool. Then make the usage
+rules always-on: copy the block from AGENT-USAGE.md into my agent's global
+instructions. For OpenCode, write it to
+`~/.config/opencode/instructions/agent-infra-claimd.md` and add that path
+to the `instructions` array in `~/.config/opencode/opencode.json`. Confirm the
+instruction file is loaded and call `help`.</code></pre>
+        </div>
       </article>
 
-      <article class="project" id="atlas">
+      <article class="project" id="atlas" data-service="atlas" data-port="8790" data-env="ATLAS_MCP_TOKEN">
         <div class="project-head">
           <span class="project-icon"><svg aria-hidden="true" focusable="false"><use href="#ic-map"/></svg></span>
           <div class="project-title">
@@ -104,36 +166,61 @@ file is loaded and call `help`.</code></pre>
           <span class="badge port">port 8790</span>
           <span class="badge">Rust</span>
         </div>
-        <p>Answers what exists on the LAN, where it is, how to call it and whether it is up. Auto-discovers running Docker containers (through a GET-only socket proxy) and nginx-proxy-manager hosts, plus manual registrations; health-probes entries; keeps a change log; resolves domains.</p>
+        <div class="project-body">
+          <div class="fact">
+            <h4>What it does</h4>
+            <p>A live map of the LAN for agents: discovers Docker containers (through a GET-only socket proxy), nginx-proxy-manager hosts and manual registrations; tracks URLs, ports, tags and health probes; keeps a change log; resolves domains.</p>
+          </div>
+          <div class="fact why">
+            <h4>Why you&rsquo;d want it</h4>
+            <p>Agents guess hosts and ports, probe blindly, or interrupt you to ask where something runs — and a broken host goes unnoticed until something fails. atlas is the one place to ask what exists, where it is and whether it is up.</p>
+          </div>
+        </div>
+        <div class="when">
+          <h4>When your agent uses it</h4>
+          <ul>
+            <li>Before guessing, probing or asking for a LAN host, service, URL, port, domain or health — query atlas first.</li>
+            <li>Before a deploy or incident: <code>check_health</code> the target and read <code>what_changed</code>.</li>
+            <li>After adding or changing a LAN service: <code>register_service</code> with its <code>health_url</code>; never put secrets in <code>auth_note</code>.</li>
+          </ul>
+        </div>
         <p class="links">
           <a href="https://github.com/niels-emmer/agent-infra-atlas">repo</a><span class="sep">·</span>
           <a href="https://github.com/niels-emmer/agent-infra-atlas/blob/main/API.md">API</a><span class="sep">·</span>
           <a href="https://github.com/niels-emmer/agent-infra-atlas/blob/main/INSTALL.md">INSTALL</a><span class="sep">·</span>
-          <code>http://192.0.2.10:8790/mcp</code>
+          <a href="https://github.com/niels-emmer/agent-infra-atlas/blob/main/AGENT-USAGE.md">AGENT-USAGE</a>
+          <code class="endpoint">http://192.0.2.10:8790/mcp</code>
         </p>
-        <p class="prompt-label">Ask your agent to install it</p>
-        <pre><code>Install the agent-infra atlas MCP server for me.
+        <div class="prompt">
+          <div class="prompt-bar">
+            <p class="prompt-label">Ask your agent to install it</p>
+            <button class="copy" type="button" data-copy="prompt-atlas" aria-label="Copy atlas install prompt">Copy</button>
+          </div>
+          <pre><code id="prompt-atlas" data-prompt="atlas">Install the agent-infra atlas MCP server for me and connect it to my OpenCode agent.
 
 Read these first:
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-atlas/main/INSTALL.md
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-atlas/main/API.md
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-atlas/main/AGENT-USAGE.md
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-atlas/main/docs/DEPLOYMENT.md
 
 Server: http://192.0.2.10:8790/mcp  (MCP Streamable HTTP)
 Auth:   Authorization: Bearer $ATLAS_MCP_TOKEN   (token in ~/.config/opencode/agent-infra.env)
 
-Add it to my OpenCode MCP config as mcp.servers.atlas (type remote), then verify
-with initialize + tools/list and call the `help` tool. Then make the usage rules
-always-on: copy the block from AGENT-USAGE.md into my agent's global instructions.
-For OpenCode, write it to `~/.config/opencode/instructions/agent-infra-atlas.md`
-and add that path to the `instructions` array in `~/.config/opencode/opencode.json`.
-For other hosts, append the delimited block to my global `AGENTS.md` (or `CLAUDE.md`
-for Claude Code), replacing any existing block between the
-`agent-infra:atlas:start` / `agent-infra:atlas:end` markers. Confirm the instruction
-file is loaded and call `help`.</code></pre>
+Deploy it on my server at 192.0.2.10 if it is not already running there
+(follow docs/DEPLOYMENT.md).
+
+Add it to my OpenCode MCP config as mcp.servers.atlas (type remote), then
+verify with initialize + tools/list and call the `help` tool. Then make the usage
+rules always-on: copy the block from AGENT-USAGE.md into my agent's global
+instructions. For OpenCode, write it to
+`~/.config/opencode/instructions/agent-infra-atlas.md` and add that path
+to the `instructions` array in `~/.config/opencode/opencode.json`. Confirm the
+instruction file is loaded and call `help`.</code></pre>
+        </div>
       </article>
 
-      <article class="project" id="keyward">
+      <article class="project" id="keyward" data-service="keyward" data-port="8791" data-env="KEYWARD_MCP_TOKEN">
         <div class="project-head">
           <span class="project-icon"><svg aria-hidden="true" focusable="false"><use href="#ic-key"/></svg></span>
           <div class="project-title">
@@ -143,36 +230,61 @@ file is loaded and call `help`.</code></pre>
           <span class="badge port">port 8791</span>
           <span class="badge">Rust</span>
         </div>
-        <p>One front door to the suite&rsquo;s MCP servers. keyward injects the real upstream bearer token server-side, scopes each agent principal to the backends and tools it may use, and audits every proxied call. Tools are aggregated as <code>&lt;backend&gt;__&lt;tool&gt;</code>.</p>
+        <div class="project-body">
+          <div class="fact">
+            <h4>What it does</h4>
+            <p>One MCP front door for claimd, atlas, signalhub, blackbox and browser-qa-mcp. It aggregates their tools as <code>&lt;backend&gt;__&lt;tool&gt;</code>, injects the real upstream bearer token server-side, scopes each agent principal to the backends and tools it may use, and audits every proxied call.</p>
+          </div>
+          <div class="fact why">
+            <h4>Why you&rsquo;d want it</h4>
+            <p>Every agent does not need every token. Instead of passing long-lived bearer tokens around — and losing track of who called what — keyward keeps the tokens server-side, gives each agent a scoped principal and leaves an audit trail.</p>
+          </div>
+        </div>
+        <div class="when">
+          <h4>When your agent uses it</h4>
+          <ul>
+            <li>Whenever a task needs another backend, an API key or a connector — ask keyward before searching for secrets or asking the user.</li>
+            <li>Start with <code>keyward_whoami</code> and <code>keyward_backends</code>, then call the proxied <code>&lt;backend&gt;__&lt;tool&gt;</code> tools (e.g. <code>claimd__claim</code>, <code>atlas__get_service</code>).</li>
+            <li>Capability denied or token missing: report the exact entry and ask for a scoped principal; never read token files.</li>
+          </ul>
+        </div>
         <p class="links">
           <a href="https://github.com/niels-emmer/agent-infra-keyward">repo</a><span class="sep">·</span>
           <a href="https://github.com/niels-emmer/agent-infra-keyward/blob/main/API.md">API</a><span class="sep">·</span>
           <a href="https://github.com/niels-emmer/agent-infra-keyward/blob/main/INSTALL.md">INSTALL</a><span class="sep">·</span>
-          <code>http://192.0.2.10:8791/mcp</code>
+          <a href="https://github.com/niels-emmer/agent-infra-keyward/blob/main/AGENT-USAGE.md">AGENT-USAGE</a>
+          <code class="endpoint">http://192.0.2.10:8791/mcp</code>
         </p>
-        <p class="prompt-label">Ask your agent to install it</p>
-        <pre><code>Install the agent-infra keyward MCP server for me.
+        <div class="prompt">
+          <div class="prompt-bar">
+            <p class="prompt-label">Ask your agent to install it</p>
+            <button class="copy" type="button" data-copy="prompt-keyward" aria-label="Copy keyward install prompt">Copy</button>
+          </div>
+          <pre><code id="prompt-keyward" data-prompt="keyward">Install the agent-infra keyward MCP server for me and connect it to my OpenCode agent.
 
 Read these first:
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-keyward/main/INSTALL.md
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-keyward/main/API.md
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-keyward/main/AGENT-USAGE.md
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-keyward/main/docs/DEPLOYMENT.md
 
 Server: http://192.0.2.10:8791/mcp  (MCP Streamable HTTP)
 Auth:   Authorization: Bearer $KEYWARD_MCP_TOKEN   (token in ~/.config/opencode/agent-infra.env)
 
-Add it to my OpenCode MCP config as mcp.servers.keyward (type remote), then verify
-with initialize + tools/list and call the `help` tool. Then make the usage rules
-always-on: copy the block from AGENT-USAGE.md into my agent's global instructions.
-For OpenCode, write it to `~/.config/opencode/instructions/agent-infra-keyward.md`
-and add that path to the `instructions` array in `~/.config/opencode/opencode.json`.
-For other hosts, append the delimited block to my global `AGENTS.md` (or `CLAUDE.md`
-for Claude Code), replacing any existing block between the
-`agent-infra:keyward:start` / `agent-infra:keyward:end` markers. Confirm the instruction
-file is loaded and call `help`.</code></pre>
+Deploy it on my server at 192.0.2.10 if it is not already running there
+(follow docs/DEPLOYMENT.md).
+
+Add it to my OpenCode MCP config as mcp.servers.keyward (type remote), then
+verify with initialize + tools/list and call the `help` tool. Then make the usage
+rules always-on: copy the block from AGENT-USAGE.md into my agent's global
+instructions. For OpenCode, write it to
+`~/.config/opencode/instructions/agent-infra-keyward.md` and add that path
+to the `instructions` array in `~/.config/opencode/opencode.json`. Confirm the
+instruction file is loaded and call `help`.</code></pre>
+        </div>
       </article>
 
-      <article class="project" id="signalhub">
+      <article class="project" id="signalhub" data-service="signalhub" data-port="8792" data-env="SIGNALHUB_MCP_TOKEN">
         <div class="project-head">
           <span class="project-icon"><svg aria-hidden="true" focusable="false"><use href="#ic-signal"/></svg></span>
           <div class="project-title">
@@ -182,36 +294,61 @@ file is loaded and call `help`.</code></pre>
           <span class="badge port">port 8792</span>
           <span class="badge">Rust</span>
         </div>
-        <p>An append-only event log with cursors so agents can publish and read signals without polling blindly — agent notes, an MQTT subscriber for the P1 power feed, and an HMAC-signed GitHub webhook receiver.</p>
+        <div class="project-body">
+          <div class="fact">
+            <h4>What it does</h4>
+            <p>An append-only event log with cursors. Publish notes, findings and handoffs; wait for the next event instead of sleep-polling; replay what you missed. Adapters ingest MQTT topics and HMAC-signed GitHub webhooks.</p>
+          </div>
+          <div class="fact why">
+            <h4>Why you&rsquo;d want it</h4>
+            <p>Agents sleep-poll, miss events across restarts and have nowhere to hand work to each other. signalhub is a durable inbox with cursors: a wait returns when something happens, and a handoff survives a restart or a new session.</p>
+          </div>
+        </div>
+        <div class="when">
+          <h4>When your agent uses it</h4>
+          <ul>
+            <li>Waiting for another agent, CI, a webhook or a long job: <code>wait_for_events</code> or <code>events_since</code> instead of sleep-polling; carry <code>next_cursor</code>.</li>
+            <li>Sending a handoff, blocker, finding or outcome: <code>publish</code> a concise <code>agent.note</code> — one fact, no secrets.</li>
+            <li>At session start or takeover: <code>events_since</code> and <code>topics</code> to catch up on <code>agent.*</code>, <code>ci.*</code> and <code>deploy.*</code> events.</li>
+          </ul>
+        </div>
         <p class="links">
           <a href="https://github.com/niels-emmer/agent-infra-signalhub">repo</a><span class="sep">·</span>
           <a href="https://github.com/niels-emmer/agent-infra-signalhub/blob/main/API.md">API</a><span class="sep">·</span>
           <a href="https://github.com/niels-emmer/agent-infra-signalhub/blob/main/INSTALL.md">INSTALL</a><span class="sep">·</span>
-          <code>http://192.0.2.10:8792/mcp</code>
+          <a href="https://github.com/niels-emmer/agent-infra-signalhub/blob/main/AGENT-USAGE.md">AGENT-USAGE</a>
+          <code class="endpoint">http://192.0.2.10:8792/mcp</code>
         </p>
-        <p class="prompt-label">Ask your agent to install it</p>
-        <pre><code>Install the agent-infra signalhub MCP server for me.
+        <div class="prompt">
+          <div class="prompt-bar">
+            <p class="prompt-label">Ask your agent to install it</p>
+            <button class="copy" type="button" data-copy="prompt-signalhub" aria-label="Copy signalhub install prompt">Copy</button>
+          </div>
+          <pre><code id="prompt-signalhub" data-prompt="signalhub">Install the agent-infra signalhub MCP server for me and connect it to my OpenCode agent.
 
 Read these first:
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-signalhub/main/INSTALL.md
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-signalhub/main/API.md
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-signalhub/main/AGENT-USAGE.md
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-signalhub/main/docs/DEPLOYMENT.md
 
 Server: http://192.0.2.10:8792/mcp  (MCP Streamable HTTP)
 Auth:   Authorization: Bearer $SIGNALHUB_MCP_TOKEN   (token in ~/.config/opencode/agent-infra.env)
 
-Add it to my OpenCode MCP config as mcp.servers.signalhub (type remote), then verify
-with initialize + tools/list and call the `help` tool. Then make the usage rules
-always-on: copy the block from AGENT-USAGE.md into my agent's global instructions.
-For OpenCode, write it to `~/.config/opencode/instructions/agent-infra-signalhub.md`
-and add that path to the `instructions` array in `~/.config/opencode/opencode.json`.
-For other hosts, append the delimited block to my global `AGENTS.md` (or `CLAUDE.md`
-for Claude Code), replacing any existing block between the
-`agent-infra:signalhub:start` / `agent-infra:signalhub:end` markers. Confirm the instruction
-file is loaded and call `help`.</code></pre>
+Deploy it on my server at 192.0.2.10 if it is not already running there
+(follow docs/DEPLOYMENT.md).
+
+Add it to my OpenCode MCP config as mcp.servers.signalhub (type remote), then
+verify with initialize + tools/list and call the `help` tool. Then make the usage
+rules always-on: copy the block from AGENT-USAGE.md into my agent's global
+instructions. For OpenCode, write it to
+`~/.config/opencode/instructions/agent-infra-signalhub.md` and add that path
+to the `instructions` array in `~/.config/opencode/opencode.json`. Confirm the
+instruction file is loaded and call `help`.</code></pre>
+        </div>
       </article>
 
-      <article class="project" id="blackbox">
+      <article class="project" id="blackbox" data-service="blackbox" data-port="8793" data-env="BLACKBOX_MCP_TOKEN">
         <div class="project-head">
           <span class="project-icon"><svg aria-hidden="true" focusable="false"><use href="#ic-archive"/></svg></span>
           <div class="project-title">
@@ -221,36 +358,61 @@ file is loaded and call `help`.</code></pre>
           <span class="badge port">port 8793</span>
           <span class="badge">Rust</span>
         </div>
-        <p>The durable record of what agents did, changed and cost — OpenCode sessions synced as runs, git commits / PRs / CI / deploys recorded as changes, queryable by actor, repo, time, spend, or who touched a path.</p>
+        <div class="project-body">
+          <div class="fact">
+            <h4>What it does</h4>
+            <p>The durable ledger of what agents ran, changed and cost. OpenCode sessions sync as run records; git commits, PRs, CI results and deploys are recorded as changes; <code>record_change</code> captures anything it cannot infer.</p>
+          </div>
+          <div class="fact why">
+            <h4>Why you&rsquo;d want it</h4>
+            <p>&ldquo;What ran today?&rdquo;, &ldquo;what did this cost?&rdquo;, &ldquo;who touched this file?&rdquo; — the answers are scattered across shells, logs and machines. blackbox keeps one queryable record so audit and recall take a question, not an archaeology dig.</p>
+          </div>
+        </div>
+        <div class="when">
+          <h4>When your agent uses it</h4>
+          <ul>
+            <li>After a PR, CI result, deploy or notable decision: <code>record_change(kind=pr|ci|deploy|note, …)</code>.</li>
+            <li>Before asking what ran, what changed, what it cost or who touched a path: query <code>runs</code>, <code>changes</code>, <code>cost</code>, <code>who_touched</code>, <code>timeline</code>.</li>
+            <li>Do not record runs or commits by hand — they sync automatically every 15 minutes.</li>
+          </ul>
+        </div>
         <p class="links">
           <a href="https://github.com/niels-emmer/agent-infra-blackbox">repo</a><span class="sep">·</span>
           <a href="https://github.com/niels-emmer/agent-infra-blackbox/blob/main/API.md">API</a><span class="sep">·</span>
           <a href="https://github.com/niels-emmer/agent-infra-blackbox/blob/main/INSTALL.md">INSTALL</a><span class="sep">·</span>
-          <code>http://192.0.2.10:8793/mcp</code>
+          <a href="https://github.com/niels-emmer/agent-infra-blackbox/blob/main/AGENT-USAGE.md">AGENT-USAGE</a>
+          <code class="endpoint">http://192.0.2.10:8793/mcp</code>
         </p>
-        <p class="prompt-label">Ask your agent to install it</p>
-        <pre><code>Install the agent-infra blackbox MCP server for me.
+        <div class="prompt">
+          <div class="prompt-bar">
+            <p class="prompt-label">Ask your agent to install it</p>
+            <button class="copy" type="button" data-copy="prompt-blackbox" aria-label="Copy blackbox install prompt">Copy</button>
+          </div>
+          <pre><code id="prompt-blackbox" data-prompt="blackbox">Install the agent-infra blackbox MCP server for me and connect it to my OpenCode agent.
 
 Read these first:
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-blackbox/main/INSTALL.md
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-blackbox/main/API.md
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-blackbox/main/AGENT-USAGE.md
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-blackbox/main/docs/DEPLOYMENT.md
 
 Server: http://192.0.2.10:8793/mcp  (MCP Streamable HTTP)
 Auth:   Authorization: Bearer $BLACKBOX_MCP_TOKEN   (token in ~/.config/opencode/agent-infra.env)
 
-Add it to my OpenCode MCP config as mcp.servers.blackbox (type remote), then verify
-with initialize + tools/list and call the `help` tool. Then make the usage rules
-always-on: copy the block from AGENT-USAGE.md into my agent's global instructions.
-For OpenCode, write it to `~/.config/opencode/instructions/agent-infra-blackbox.md`
-and add that path to the `instructions` array in `~/.config/opencode/opencode.json`.
-For other hosts, append the delimited block to my global `AGENTS.md` (or `CLAUDE.md`
-for Claude Code), replacing any existing block between the
-`agent-infra:blackbox:start` / `agent-infra:blackbox:end` markers. Confirm the instruction
-file is loaded and call `help`.</code></pre>
+Deploy it on my server at 192.0.2.10 if it is not already running there
+(follow docs/DEPLOYMENT.md).
+
+Add it to my OpenCode MCP config as mcp.servers.blackbox (type remote), then
+verify with initialize + tools/list and call the `help` tool. Then make the usage
+rules always-on: copy the block from AGENT-USAGE.md into my agent's global
+instructions. For OpenCode, write it to
+`~/.config/opencode/instructions/agent-infra-blackbox.md` and add that path
+to the `instructions` array in `~/.config/opencode/opencode.json`. Confirm the
+instruction file is loaded and call `help`.</code></pre>
+        </div>
       </article>
 
-      <article class="project" id="browser-qa-mcp">
+      <article class="project" id="browser-qa-mcp" data-service="browser-qa-mcp" data-port="8794" data-env="BROWSER_QA_MCP_TOKEN">
         <div class="project-head">
           <span class="project-icon"><svg aria-hidden="true" focusable="false"><use href="#ic-browser"/></svg></span>
           <div class="project-title">
@@ -260,36 +422,82 @@ file is loaded and call `help`.</code></pre>
           <span class="badge port">port 8794</span>
           <span class="badge">TypeScript</span>
         </div>
-        <p>A stateless Chromium service so agents can verify web pages and UI changes — load a URL and get status, title, console errors and failed requests; take screenshots; run JavaScript; pull an accessibility snapshot; or drive a short click/fill flow. SSRF is held down by an egress proxy that enforces the URL policy on every request. The suite&rsquo;s TypeScript member (Node 22 + Playwright) — same LAN-only, bearer-token, <code>/healthz</code> + <code>/openapi.json</code> + <code>/mcp</code> contract, naming, onboarding and offboarding as the five Rust services.</p>
+        <div class="project-body">
+          <div class="fact">
+            <h4>What it does</h4>
+            <p>A stateless headless Chromium service for agents: load a URL and get status, title, console errors and failed requests; take screenshots; run JavaScript; pull an accessibility snapshot; drive short click/fill flows. The SSRF policy is enforced on every request.</p>
+          </div>
+          <div class="fact why">
+            <h4>Why you&rsquo;d want it</h4>
+            <p>A green test suite does not prove the page renders. browser-qa-mcp lets any agent verify a real URL — desktop and mobile, console clean, accessible and interactive — without installing a browser or sharing a login.</p>
+          </div>
+        </div>
+        <div class="when">
+          <h4>When your agent uses it</h4>
+          <ul>
+            <li>Any UI change, rendered-page check, deploy verification or client-side bug — not for pure backend, CLI or library work.</li>
+            <li>Start with <code>inspect_page</code>, then <code>a11y</code>, <code>screenshot</code>, <code>evaluate</code> or <code>run_flow</code>.</li>
+            <li>Check mobile (~390&thinsp;px) and desktop (~1280&thinsp;px) where layout matters; respect the SSRF policy and never bypass it.</li>
+          </ul>
+        </div>
         <p class="links">
           <a href="https://github.com/niels-emmer/agent-infra-browser-qa-mcp">repo</a><span class="sep">·</span>
           <a href="https://github.com/niels-emmer/agent-infra-browser-qa-mcp/blob/main/API.md">API</a><span class="sep">·</span>
           <a href="https://github.com/niels-emmer/agent-infra-browser-qa-mcp/blob/main/INSTALL.md">INSTALL</a><span class="sep">·</span>
-          <code>http://192.0.2.10:8794/mcp</code>
+          <a href="https://github.com/niels-emmer/agent-infra-browser-qa-mcp/blob/main/AGENT-USAGE.md">AGENT-USAGE</a>
+          <code class="endpoint">http://192.0.2.10:8794/mcp</code>
         </p>
-        <p class="prompt-label">Ask your agent to install it</p>
-        <pre><code>Install the agent-infra browser-qa-mcp MCP server for me.
+        <div class="prompt">
+          <div class="prompt-bar">
+            <p class="prompt-label">Ask your agent to install it</p>
+            <button class="copy" type="button" data-copy="prompt-browser-qa-mcp" aria-label="Copy browser-qa-mcp install prompt">Copy</button>
+          </div>
+          <pre><code id="prompt-browser-qa-mcp" data-prompt="browser-qa-mcp">Install the agent-infra browser-qa-mcp MCP server for me and connect it to my OpenCode agent.
 
 Read these first:
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-browser-qa-mcp/main/INSTALL.md
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-browser-qa-mcp/main/API.md
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-browser-qa-mcp/main/AGENT-USAGE.md
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-browser-qa-mcp/main/docs/DEPLOYMENT.md
 
 Server: http://192.0.2.10:8794/mcp  (MCP Streamable HTTP)
 Auth:   Authorization: Bearer $BROWSER_QA_MCP_TOKEN   (token in ~/.config/opencode/agent-infra.env)
 
-Add it to my OpenCode MCP config as mcp.servers.browser-qa-mcp (type remote), then verify
-with initialize + tools/list and call the `help` tool. Then make the usage rules
-always-on: copy the block from AGENT-USAGE.md into my agent's global instructions.
-For OpenCode, write it to `~/.config/opencode/instructions/agent-infra-browser-qa-mcp.md`
-and add that path to the `instructions` array in `~/.config/opencode/opencode.json`.
-For other hosts, append the delimited block to my global `AGENTS.md` (or `CLAUDE.md`
-for Claude Code), replacing any existing block between the
-`agent-infra:browser-qa-mcp:start` / `agent-infra:browser-qa-mcp:end` markers. Confirm the instruction
-file is loaded and call `help`.</code></pre>
+Deploy it on my server at 192.0.2.10 if it is not already running there
+(follow docs/DEPLOYMENT.md).
+
+Add it to my OpenCode MCP config as mcp.servers.browser-qa-mcp (type remote), then
+verify with initialize + tools/list and call the `help` tool. Then make the usage
+rules always-on: copy the block from AGENT-USAGE.md into my agent's global
+instructions. For OpenCode, write it to
+`~/.config/opencode/instructions/agent-infra-browser-qa-mcp.md` and add that path
+to the `instructions` array in `~/.config/opencode/opencode.json`. Confirm the
+instruction file is loaded and call `help`.</code></pre>
+        </div>
       </article>
 
       <!-- PROJECTS:SECTIONS -->
+    </section>
+
+    <section id="moments">
+      <h2>When your agent reaches for which</h2>
+      <p class="section-intro">The usage contract travels with every service: its MCP <code>instructions</code>, tool descriptions and <code>help</code> carry the triggers, and each repo ships an <code>AGENT-USAGE.md</code> you can make always-on in your agent.</p>
+      <div class="table-scroll">
+        <table class="moments" role="table">
+          <caption class="visually-hidden">Moment to service map</caption>
+          <thead role="rowgroup">
+            <tr role="row"><th scope="col" role="columnheader">Moment</th><th scope="col" role="columnheader">Service</th><th scope="col" role="columnheader">Call</th></tr>
+          </thead>
+          <tbody role="rowgroup">
+            <tr role="row"><td role="cell" data-label="Moment">Before editing / deploying / binding</td><td role="cell" data-label="Service"><a href="#claimd">claimd</a></td><td role="cell" data-label="Call"><code>claim</code> &rarr; work &rarr; <code>release</code></td></tr>
+            <tr role="row"><td role="cell" data-label="Moment">Need a LAN address / port / domain / health</td><td role="cell" data-label="Service"><a href="#atlas">atlas</a></td><td role="cell" data-label="Call"><code>list_services</code> / <code>get_service</code> / <code>resolve_domain</code> / <code>check_health</code></td></tr>
+            <tr role="row"><td role="cell" data-label="Moment">Need a key, backend or connector</td><td role="cell" data-label="Service"><a href="#keyward">keyward</a></td><td role="cell" data-label="Call"><code>keyward_whoami</code> / <code>keyward_backends</code> &rarr; <code>&lt;backend&gt;__&lt;tool&gt;</code></td></tr>
+            <tr role="row"><td role="cell" data-label="Moment">Waiting / messaging / handoff</td><td role="cell" data-label="Service"><a href="#signalhub">signalhub</a></td><td role="cell" data-label="Call"><code>wait_for_events</code> / <code>publish</code> / <code>events_since</code></td></tr>
+            <tr role="row"><td role="cell" data-label="Moment">PR, CI, deploy or notable note</td><td role="cell" data-label="Service"><a href="#blackbox">blackbox</a></td><td role="cell" data-label="Call"><code>record_change</code>; query <code>runs</code> / <code>changes</code> / <code>timeline</code></td></tr>
+            <tr role="row"><td role="cell" data-label="Moment">UI or live web page verification</td><td role="cell" data-label="Service"><a href="#browser-qa-mcp">browser-qa-mcp</a></td><td role="cell" data-label="Call"><code>inspect_page</code> &rarr; <code>a11y</code> / <code>screenshot</code> / <code>run_flow</code></td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <section id="how-it-works">
@@ -305,7 +513,7 @@ file is loaded and call `help`.</code></pre>
         </li>
         <li>
           <h3>Bearer-token, fail-closed</h3>
-          <p><code>MCP_TOKEN_FILE</code> wins over <code>MCP_TOKEN</code>; no token, no start. Tokens live on the host and in <code>~/.config/opencode/agent-infra.env</code>.</p>
+          <p><code>MCP_TOKEN_FILE</code> wins over <code>MCP_TOKEN</code>; no token, no start. Tokens live on the host and in a gitignored client env file — never in the repo or a prompt.</p>
         </li>
         <li>
           <h3>LAN-only, hardened</h3>
@@ -316,27 +524,35 @@ file is loaded and call `help`.</code></pre>
 
     <section id="install">
       <h2>Ask your agent to install a service</h2>
-      <p>Each project card carries the exact prompt to paste to your coding agent. All six services share this shape, and every <code>INSTALL.md</code> also carries an <strong>Offboarding</strong> checklist — the mirror of these steps:</p>
+      <p>Each project card above carries the exact prompt to paste into your agent, with the server address and agent you chose in <a href="#setup">Make the samples yours</a> already applied. Every <code>INSTALL.md</code> also carries an <strong>Offboarding</strong> checklist — the mirror of these steps.</p>
       <p>Connected is not used: every service also ships an <strong>agent usage contract</strong> (its MCP <code>instructions</code> and tool descriptions carry the triggers, plus a root <code>AGENT-USAGE.md</code> the prompt makes always-on). Combined contract: <a href="https://github.com/niels-emmer/agent-infra/blob/main/docs/AGENT-USAGE.md">docs/AGENT-USAGE.md</a> · installable suite skill: <a href="https://github.com/niels-emmer/agent-infra/blob/main/skills/agent-infra-services/SKILL.md">agent-infra-services</a>.</p>
-      <pre><code>Install the agent-infra &lt;Name&gt; MCP server for me.
+      <div class="prompt" data-service="&lt;name&gt;" data-port="&lt;port&gt;" data-env="&lt;NAME&gt;_MCP_TOKEN">
+        <div class="prompt-bar">
+          <p class="prompt-label">All six services share this prompt shape</p>
+          <button class="copy" type="button" data-copy="prompt-template" aria-label="Copy the six-service prompt template">Copy</button>
+        </div>
+        <pre><code id="prompt-template" data-prompt="template">Install the agent-infra &lt;name&gt; MCP server for me and connect it to my OpenCode agent.
 
 Read these first:
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-&lt;name&gt;/main/INSTALL.md
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-&lt;name&gt;/main/API.md
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-&lt;name&gt;/main/AGENT-USAGE.md
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-&lt;name&gt;/main/docs/DEPLOYMENT.md
 
 Server: http://192.0.2.10:&lt;port&gt;/mcp  (MCP Streamable HTTP)
 Auth:   Authorization: Bearer $&lt;NAME&gt;_MCP_TOKEN   (token in ~/.config/opencode/agent-infra.env)
 
-Add it to my OpenCode MCP config as mcp.servers.&lt;name&gt; (type remote), then verify
-with initialize + tools/list and call the `help` tool. Then make the usage rules
-always-on: copy the block from AGENT-USAGE.md into my agent's global instructions.
-For OpenCode, write it to `~/.config/opencode/instructions/agent-infra-&lt;name&gt;.md`
-and add that path to the `instructions` array in `~/.config/opencode/opencode.json`.
-For other hosts, append the delimited block to my global `AGENTS.md` (or `CLAUDE.md`
-for Claude Code), replacing any existing block between the
-`agent-infra:&lt;name&gt;:start` / `agent-infra:&lt;name&gt;:end` markers. Confirm the instruction
-file is loaded and call `help`.</code></pre>
+Deploy it on my server at 192.0.2.10 if it is not already running there
+(follow docs/DEPLOYMENT.md).
+
+Add it to my OpenCode MCP config as mcp.servers.&lt;name&gt; (type remote), then
+verify with initialize + tools/list and call the `help` tool. Then make the usage
+rules always-on: copy the block from AGENT-USAGE.md into my agent's global
+instructions. For OpenCode, write it to
+`~/.config/opencode/instructions/agent-infra-&lt;name&gt;.md` and add that path
+to the `instructions` array in `~/.config/opencode/opencode.json`. Confirm the
+instruction file is loaded and call `help`.</code></pre>
+      </div>
     </section>
   </main>
 

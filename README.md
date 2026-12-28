@@ -32,7 +32,7 @@ Shared Rust crate: [`kit/`](kit) (`agent-infra-kit`) — axum + rmcp + rusqlite 
 
 ## How to ask your agent to install a service
 
-Each project page on the [website](https://niels-emmer.github.io/agent-infra/) and each repo's `INSTALL.md` carries the same copy-paste prompt (all six services; addresses use `192.0.2.10` as a placeholder for your server's LAN IP):
+Each project page on the [website](https://niels-emmer.github.io/agent-infra/) and each repo's `INSTALL.md` carries the same copy-paste prompt (all six services; addresses use `192.0.2.10` as a placeholder for your server's LAN IP). The website's configurator takes your server address and agent (OpenCode, NanoClaw, Claude Code, or a generic `AGENTS.md` host) and rewrites every endpoint and prompt live — the generated prompt also deploys the service with `docs/DEPLOYMENT.md` if it is not running yet. Default example (OpenCode):
 
 ```
 Install the agent-infra <Name> MCP server for me.
