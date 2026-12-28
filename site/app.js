@@ -9,6 +9,7 @@
   var DEFAULT_HOST = "192.0.2.10";
   var DEFAULT_AGENT = "opencode";
   var STORAGE_KEY = "agent-infra.site.config";
+  var THEME_KEY = "agent-infra.site.theme";
   var SUITE_DOCS = "https://raw.githubusercontent.com/niels-emmer/agent-infra/main";
 
   var AGENTS = {
@@ -185,6 +186,74 @@
       );
     }
     return lines.join("\n");
+  }
+
+  function normalizeTheme(value) {
+    return value === "light" || value === "dark" ? value : "auto";
+  }
+
+  function readTheme() {
+    try {
+      return normalizeTheme(window.localStorage.getItem(THEME_KEY));
+    } catch (err) {
+      return "auto";
+    }
+  }
+
+  function applyTheme(theme) {
+    var t = normalizeTheme(theme);
+    if (t === "auto") {
+      document.documentElement.removeAttribute("data-theme");
+    } else {
+      document.documentElement.setAttribute("data-theme", t);
+    }
+  }
+
+  function initTheme(initial) {
+    var buttons = Array.prototype.slice.call(
+      document.querySelectorAll("[data-theme-choice]")
+    );
+    if (!buttons.length) return;
+    var liveStatus = document.getElementById("live-status");
+    var announceTimer = null;
+
+    function mark(theme) {
+      buttons.forEach(function (button) {
+        button.setAttribute(
+          "aria-pressed",
+          button.dataset.themeChoice === theme ? "true" : "false"
+        );
+      });
+    }
+
+    function setTheme(theme, persist, announce) {
+      var t = normalizeTheme(theme);
+      applyTheme(t);
+      mark(t);
+      if (persist) {
+        try {
+          if (t === "auto") window.localStorage.removeItem(THEME_KEY);
+          else window.localStorage.setItem(THEME_KEY, t);
+        } catch (err) {
+          /* ignore unavailable storage */
+        }
+      }
+      if (announce && liveStatus) {
+        liveStatus.textContent = "";
+        clearTimeout(announceTimer);
+        announceTimer = setTimeout(function () {
+          liveStatus.textContent = "Theme: " + t;
+        }, 40);
+      }
+    }
+
+    buttons.forEach(function (button) {
+      button.addEventListener("click", function () {
+        setTheme(button.dataset.themeChoice, true, true);
+      });
+    });
+
+    mark(normalizeTheme(initial));
   }
 
   function copyText(text) {
@@ -444,16 +513,27 @@
       DEFAULT_HOST: DEFAULT_HOST,
       SERVICES: SERVICES,
       TEMPLATE_SPEC: TEMPLATE_SPEC,
+      THEME_KEY: THEME_KEY,
       buildPrompt: buildPrompt,
       normalizeHost: normalizeHost,
+      normalizeTheme: normalizeTheme,
     };
     return;
   }
 
   if (typeof document === "undefined") return;
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
-  } else {
+
+  var initialTheme = readTheme();
+  applyTheme(initialTheme);
+
+  function startSite() {
+    initTheme(initialTheme);
     init();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", startSite);
+  } else {
+    startSite();
   }
 })();

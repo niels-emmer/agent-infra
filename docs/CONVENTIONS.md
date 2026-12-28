@@ -114,7 +114,9 @@ instruction file is loaded and call `help`.
 
 ## Website
 
-`site/index.html` + `site/styles.css` + `site/app.js` — static, no build, no external fonts or third-party scripts. One page: hero; a configurator for the server address and agent; a section per project (name + tagline, what it does, why you'd want it, when the agent should use it, endpoint, repo + docs links, install prompt); a moment → service table; conventions summary; footer. Pages via Actions (`.github/workflows/pages.yml`). Update the page in the same change that ships a project.
+`site/index.html` + `site/styles.css` + `site/app.js` — static, no build, no external fonts or third-party scripts. One page: hero with a right-aligned Auto/Light/Dark theme switcher beside the meta links; a configurator for the server address and agent; a section per project (name + tagline, what it does, why you'd want it, when the agent should use it, endpoint, repo + docs links, install prompt); a moment → service table; conventions summary; footer. Pages via Actions (`.github/workflows/pages.yml`). Update the page in the same change that ships a project.
+
+The theme switcher sets `data-theme="light"|"dark"` on `<html>` (persisted in `localStorage`, absent = Auto). CSS carries the dark token block twice — `:root[data-theme="dark"]` for an explicit choice and `@media (prefers-color-scheme: dark) :root:not([data-theme="light"])` for Auto; keep both in sync when changing tokens.
 
 The configurator is progressive enhancement: without JavaScript the page keeps the default `192.0.2.10` / OpenCode prompts baked into the HTML (hidden configurator + a `<noscript>` note). With JavaScript, `site/app.js` validates the host (IPv4, IPv6 or hostname; no port, path or credentials) and rewrites every endpoint and install prompt in place, persists the choice in `localStorage` and the page URL (`?host=…&agent=…`), and shows the Copy buttons. The prompt template has four framework variants (§Onboarding prompt) and always includes the deploy-first step. Tests: `node --test tests/site-app.test.js` (CI runs it in the `site` job).
 

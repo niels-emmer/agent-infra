@@ -117,3 +117,9 @@
 **Rejected:** multi-select tabs per card (single agent per prompt is simpler; the address and agent are the only variables), per-card hand-written prompt copies (drift), horizontal-scroll-only mobile table (unreadable clipping), a backend/templating step (Pages is static).
 
 **Note:** `docs/CONVENTIONS.md` §Website + §Onboarding prompt and `AGENTS.md` record the app.js exception and the baked-prompt invariant; CI's `site` job runs `node --check` and the Node tests.
+
+## 2026-12-28 — website polish + theme switcher
+
+- **Decision:** add a right-aligned Auto / Light / Dark theme switcher on the same row as the hero meta links (`data-theme` on `<html>`, persisted in `localStorage`; Auto removes the attribute and follows `prefers-color-scheme`). Polish pass on spacing/type/accents: `main > section` rhythm, coherent micro-label style, shorter gradient accent bar under h2, custom bullet dots, control heights aligned in the configurator, pill grid 2×2 under 480 px, inline-flex pill buttons equal to the address input height, group/label instead of `fieldset`/`legend` for the agent picker.
+- **Why:** the user accepted the content and asked for coherent spacing across elements, improved fonts/accents, and a theme switcher inline with the hero buttons.
+- **Note:** CSS dark tokens live in two blocks (explicit `data-theme="dark"` and the Auto media query) — noted in `docs/CONVENTIONS.md` §Website; `tests/site-app.test.js` asserts both exist and the switcher structure. `site/app.js` runs in `<head>` without `defer` so the stored theme applies before first paint.

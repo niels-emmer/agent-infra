@@ -12,10 +12,12 @@ const {
   TEMPLATE_SPEC,
   buildPrompt,
   normalizeHost,
+  normalizeTheme,
 } = require("../site/app.js");
 
-const INDEX_PATH = path.join(__dirname, "..", "site", "index.html");
-const indexHtml = fs.readFileSync(INDEX_PATH, "utf8");
+const SITE_DIR = path.join(__dirname, "..", "site");
+const indexHtml = fs.readFileSync(path.join(SITE_DIR, "index.html"), "utf8");
+const stylesCss = fs.readFileSync(path.join(SITE_DIR, "styles.css"), "utf8");
 
 function decodeText(html) {
   return html
@@ -73,6 +75,15 @@ test("normalizeHost accepts addresses and rejects junk", () => {
   ]) {
     assert.equal(normalizeHost(bad).ok, false, `expected reject: ${bad}`);
   }
+});
+
+test("normalizeTheme accepts only auto, light and dark", () => {
+  assert.equal(normalizeTheme("light"), "light");
+  assert.equal(normalizeTheme("dark"), "dark");
+  assert.equal(normalizeTheme("auto"), "auto");
+  assert.equal(normalizeTheme(null), "auto");
+  assert.equal(normalizeTheme(undefined), "auto");
+  assert.equal(normalizeTheme("solarized"), "auto");
 });
 
 test("buildPrompt generates the OpenCode default prompt", () => {
@@ -183,8 +194,18 @@ test("baked default prompts in index.html match buildPrompt()", () => {
   );
 });
 
+test("theme switcher exists with CSS light/dark overrides", () => {
+  const choices = [...indexHtml.matchAll(/data-theme-choice="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(choices, ["auto", "light", "dark"]);
+  assert.match(indexHtml, /class="theme-switch"[^>]*aria-label="Color theme"/);
+  assert.match(indexHtml, /<noscript><style>[^<]*\.theme-switch[^<]*<\/style><\/noscript>/);
+  assert.match(stylesCss, /:root\[data-theme="light"\]/);
+  assert.match(stylesCss, /:root\[data-theme="dark"\]/);
+  assert.match(stylesCss, /@media \(prefers-color-scheme: dark\)[\s\S]*:root:not\(\[data-theme="light"\]\)/);
+});
+
 test("index.html carries the configurator, cards and first-party assets only", () => {
-  assert.match(indexHtml, /<script src="app\.js" defer><\/script>/);
+  assert.match(indexHtml, /<script src="app\.js"><\/script>/);
   assert.equal((indexHtml.match(/<script\b/g) || []).length, 1);
   assert.equal((indexHtml.match(/<link\b[^>]*rel="stylesheet"/g) || []).length, 1);
   assert.doesNotMatch(indexHtml, /<link\b[^>]*href="https?:/);

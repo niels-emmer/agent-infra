@@ -6,10 +6,12 @@
   <title>agent-infra — infrastructure for agents</title>
   <meta name="description" content="agent-infra: six small self-hosted MCP services for a private LAN — claim & lease broker, service catalogue, capability gateway, event inbox, agent run ledger and a shared browser QA service.">
   <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#faf7f1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#14110e" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="agent-infra-icon.jpeg">
   <link rel="stylesheet" href="styles.css">
-  <script src="app.js" defer></script>
-  <noscript><style>.configurator { display: none; }</style></noscript>
+  <script src="app.js"></script>
+  <noscript><style>.configurator, .theme-switch { display: none; }</style></noscript>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true" focusable="false">
@@ -34,12 +36,19 @@
       remember and verify web pages. Built for OpenCode and NanoClaw; any MCP host can connect.
       Agents are the users; there is no UI.
     </p>
-    <p class="meta">
-      <a href="https://github.com/niels-emmer/agent-infra"><svg aria-hidden="true" focusable="false"><use href="#ic-code"/></svg>GitHub</a>
-      <a href="https://github.com/niels-emmer/agent-infra/blob/main/docs/AGENT-USAGE.md"><svg aria-hidden="true" focusable="false"><use href="#ic-doc"/></svg>Agent usage</a>
-      <a href="https://github.com/niels-emmer/agent-infra/blob/main/docs/CONVENTIONS.md"><svg aria-hidden="true" focusable="false"><use href="#ic-doc"/></svg>Conventions</a>
-      <a href="https://github.com/niels-emmer/agent-infra/blob/main/CHANGELOG.md"><svg aria-hidden="true" focusable="false"><use href="#ic-doc"/></svg>Changelog</a>
-    </p>
+    <div class="meta-row">
+      <p class="meta">
+        <a href="https://github.com/niels-emmer/agent-infra"><svg aria-hidden="true" focusable="false"><use href="#ic-code"/></svg>GitHub</a>
+        <a href="https://github.com/niels-emmer/agent-infra/blob/main/docs/AGENT-USAGE.md"><svg aria-hidden="true" focusable="false"><use href="#ic-doc"/></svg>Agent usage</a>
+        <a href="https://github.com/niels-emmer/agent-infra/blob/main/docs/CONVENTIONS.md"><svg aria-hidden="true" focusable="false"><use href="#ic-doc"/></svg>Conventions</a>
+        <a href="https://github.com/niels-emmer/agent-infra/blob/main/CHANGELOG.md"><svg aria-hidden="true" focusable="false"><use href="#ic-doc"/></svg>Changelog</a>
+      </p>
+      <div class="theme-switch" role="group" aria-label="Color theme">
+        <button type="button" class="theme-btn" data-theme-choice="auto" aria-pressed="true">Auto</button>
+        <button type="button" class="theme-btn" data-theme-choice="light" aria-pressed="false">Light</button>
+        <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false">Dark</button>
+      </div>
+    </div>
   </header>
 
   <main>
@@ -63,8 +72,8 @@
             <p class="field-hint" id="host-hint">LAN IP or hostname only — each service keeps its own port. Default examples use the RFC 5737 placeholder <code>192.0.2.10</code>.</p>
             <p class="field-error" id="host-error" hidden>Enter a hostname or IP address only — no port, path or spaces (e.g. <code>192.168.1.20</code> or <code>homeserver.local</code>).</p>
           </div>
-          <fieldset class="field agent-field">
-            <legend>Agent</legend>
+          <div class="field agent-field" role="group" aria-labelledby="agent-label">
+            <p class="field-label" id="agent-label">Agent</p>
             <div class="agent-options">
               <label><input type="radio" name="agent" value="opencode" checked><span>OpenCode</span></label>
               <label><input type="radio" name="agent" value="nanoclaw"><span>NanoClaw</span></label>
@@ -72,7 +81,7 @@
               <label><input type="radio" name="agent" value="generic"><span>Other (AGENTS.md)</span></label>
             </div>
             <p class="field-hint" id="agent-hint">Registers a remote MCP server as mcp.servers.&lt;name&gt; in ~/.config/opencode/opencode.json and adds the usage rules to the instructions array.</p>
-          </fieldset>
+          </div>
         </div>
         <div class="config-foot">
           <p class="config-status" id="config-status">Showing prompts for <strong id="status-agent">OpenCode</strong> at <code id="status-host">192.0.2.10</code><span id="status-note"> (example address)</span>.</p>
