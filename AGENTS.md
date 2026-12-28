@@ -22,6 +22,7 @@ CI runs the same on push to `main` and PRs (`.github/workflows/ci.yml`). Pages d
 - `site/index.html`, `site/styles.css` — the single-page showcase (static, no build). One section per project, added as each project ships.
 - `docs/PLAN.md` — the authoritative build plan and settled decisions.
 - `docs/CONVENTIONS.md` — the uniform conventions every service follows.
+- `docs/AGENT-USAGE.md` — the combined agent usage contract (when to call claimd, atlas, keyward, signalhub, blackbox, browser-qa-mcp) and how the per-service rules are installed into any agent host; companion skill in `skills/agent-infra-services/SKILL.md`.
 - `docs/decision-log.md` — decisions for this repo.
 
 ## Invariants / traps
@@ -29,6 +30,7 @@ CI runs the same on push to `main` and PRs (`.github/workflows/ci.yml`). Pages d
 - **Never change `notes/...` gbrain page links here** — not relevant. Keep this repo secret-free: no tokens, no `.env`, no personal data beyond public project text.
 - Kit version bumps require a new `kit-vX.Y.Z` tag and a dependency bump in each service that needs it.
 - Every service repo mirrors `CONVENTIONS.md`; update this repo and the convention copy together.
+- **Agent usage contract stays in sync:** a service's MCP `instructions`, tool descriptions, `help` text and `AGENT-USAGE.md` must carry the same when-to-use triggers; `INSTALL.md`, the website prompts and this repo's `docs/CONVENTIONS.md` / `docs/AGENT-USAGE.md` change together when a trigger or tool changes.
 - Pages workflow needs `actions: read` in permissions (deploy-pages lists the artifact through the Actions API — see doom4cyd's pages.yml comment).
 - Website is static HTML/CSS; no external fonts/JS. Keep it accessible and honest.
 - The kit's `MCP_TOKEN_FILE` must win over `MCP_TOKEN`; never log secret values or Authorization headers.
@@ -36,5 +38,5 @@ CI runs the same on push to `main` and PRs (`.github/workflows/ci.yml`). Pages d
 
 ## Pointers
 
-- Plan: `docs/PLAN.md` · Conventions: `docs/CONVENTIONS.md` · Decisions: `docs/decision-log.md`
+- Plan: `docs/PLAN.md` · Conventions: `docs/CONVENTIONS.md` · Agent usage: `docs/AGENT-USAGE.md` · Decisions: `docs/decision-log.md`
 - gbrain: `notes/agent-infra-plan`, `notes/agent-infra-build-log`, `notes/home-lan-services`

@@ -78,12 +78,20 @@
 Read these first:
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-claimd/main/INSTALL.md
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-claimd/main/API.md
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-claimd/main/AGENT-USAGE.md
 
 Server: http://192.0.2.10:8789/mcp  (MCP Streamable HTTP)
 Auth:   Authorization: Bearer $CLAIMD_MCP_TOKEN   (token in ~/.config/opencode/agent-infra.env)
 
 Add it to my OpenCode MCP config as mcp.servers.claimd (type remote), then verify
-with initialize + tools/list and call the `help` tool. Tell me what it can do.</code></pre>
+with initialize + tools/list and call the `help` tool. Then make the usage rules
+always-on: copy the block from AGENT-USAGE.md into my agent's global instructions.
+For OpenCode, write it to `~/.config/opencode/instructions/agent-infra-claimd.md`
+and add that path to the `instructions` array in `~/.config/opencode/opencode.json`.
+For other hosts, append the delimited block to my global `AGENTS.md` (or `CLAUDE.md`
+for Claude Code), replacing any existing block between the
+`agent-infra:claimd:start` / `agent-infra:claimd:end` markers. Confirm the instruction
+file is loaded and call `help`.</code></pre>
       </article>
 
       <article class="project" id="atlas">
@@ -109,12 +117,20 @@ with initialize + tools/list and call the `help` tool. Tell me what it can do.</
 Read these first:
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-atlas/main/INSTALL.md
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-atlas/main/API.md
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-atlas/main/AGENT-USAGE.md
 
 Server: http://192.0.2.10:8790/mcp  (MCP Streamable HTTP)
 Auth:   Authorization: Bearer $ATLAS_MCP_TOKEN   (token in ~/.config/opencode/agent-infra.env)
 
 Add it to my OpenCode MCP config as mcp.servers.atlas (type remote), then verify
-with initialize + tools/list and call the `help` tool. Tell me what it can do.</code></pre>
+with initialize + tools/list and call the `help` tool. Then make the usage rules
+always-on: copy the block from AGENT-USAGE.md into my agent's global instructions.
+For OpenCode, write it to `~/.config/opencode/instructions/agent-infra-atlas.md`
+and add that path to the `instructions` array in `~/.config/opencode/opencode.json`.
+For other hosts, append the delimited block to my global `AGENTS.md` (or `CLAUDE.md`
+for Claude Code), replacing any existing block between the
+`agent-infra:atlas:start` / `agent-infra:atlas:end` markers. Confirm the instruction
+file is loaded and call `help`.</code></pre>
       </article>
 
       <article class="project" id="keyward">
@@ -140,12 +156,20 @@ with initialize + tools/list and call the `help` tool. Tell me what it can do.</
 Read these first:
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-keyward/main/INSTALL.md
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-keyward/main/API.md
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-keyward/main/AGENT-USAGE.md
 
 Server: http://192.0.2.10:8791/mcp  (MCP Streamable HTTP)
 Auth:   Authorization: Bearer $KEYWARD_MCP_TOKEN   (token in ~/.config/opencode/agent-infra.env)
 
 Add it to my OpenCode MCP config as mcp.servers.keyward (type remote), then verify
-with initialize + tools/list and call the `help` tool. Tell me what it can do.</code></pre>
+with initialize + tools/list and call the `help` tool. Then make the usage rules
+always-on: copy the block from AGENT-USAGE.md into my agent's global instructions.
+For OpenCode, write it to `~/.config/opencode/instructions/agent-infra-keyward.md`
+and add that path to the `instructions` array in `~/.config/opencode/opencode.json`.
+For other hosts, append the delimited block to my global `AGENTS.md` (or `CLAUDE.md`
+for Claude Code), replacing any existing block between the
+`agent-infra:keyward:start` / `agent-infra:keyward:end` markers. Confirm the instruction
+file is loaded and call `help`.</code></pre>
       </article>
 
       <article class="project" id="signalhub">
@@ -171,12 +195,20 @@ with initialize + tools/list and call the `help` tool. Tell me what it can do.</
 Read these first:
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-signalhub/main/INSTALL.md
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-signalhub/main/API.md
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-signalhub/main/AGENT-USAGE.md
 
 Server: http://192.0.2.10:8792/mcp  (MCP Streamable HTTP)
 Auth:   Authorization: Bearer $SIGNALHUB_MCP_TOKEN   (token in ~/.config/opencode/agent-infra.env)
 
 Add it to my OpenCode MCP config as mcp.servers.signalhub (type remote), then verify
-with initialize + tools/list and call the `help` tool. Tell me what it can do.</code></pre>
+with initialize + tools/list and call the `help` tool. Then make the usage rules
+always-on: copy the block from AGENT-USAGE.md into my agent's global instructions.
+For OpenCode, write it to `~/.config/opencode/instructions/agent-infra-signalhub.md`
+and add that path to the `instructions` array in `~/.config/opencode/opencode.json`.
+For other hosts, append the delimited block to my global `AGENTS.md` (or `CLAUDE.md`
+for Claude Code), replacing any existing block between the
+`agent-infra:signalhub:start` / `agent-infra:signalhub:end` markers. Confirm the instruction
+file is loaded and call `help`.</code></pre>
       </article>
 
       <article class="project" id="blackbox">
@@ -202,12 +234,20 @@ with initialize + tools/list and call the `help` tool. Tell me what it can do.</
 Read these first:
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-blackbox/main/INSTALL.md
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-blackbox/main/API.md
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-blackbox/main/AGENT-USAGE.md
 
 Server: http://192.0.2.10:8793/mcp  (MCP Streamable HTTP)
 Auth:   Authorization: Bearer $BLACKBOX_MCP_TOKEN   (token in ~/.config/opencode/agent-infra.env)
 
 Add it to my OpenCode MCP config as mcp.servers.blackbox (type remote), then verify
-with initialize + tools/list and call the `help` tool. Tell me what it can do.</code></pre>
+with initialize + tools/list and call the `help` tool. Then make the usage rules
+always-on: copy the block from AGENT-USAGE.md into my agent's global instructions.
+For OpenCode, write it to `~/.config/opencode/instructions/agent-infra-blackbox.md`
+and add that path to the `instructions` array in `~/.config/opencode/opencode.json`.
+For other hosts, append the delimited block to my global `AGENTS.md` (or `CLAUDE.md`
+for Claude Code), replacing any existing block between the
+`agent-infra:blackbox:start` / `agent-infra:blackbox:end` markers. Confirm the instruction
+file is loaded and call `help`.</code></pre>
       </article>
 
       <article class="project" id="browser-qa-mcp">
@@ -233,12 +273,20 @@ with initialize + tools/list and call the `help` tool. Tell me what it can do.</
 Read these first:
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-browser-qa-mcp/main/INSTALL.md
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-browser-qa-mcp/main/API.md
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-browser-qa-mcp/main/AGENT-USAGE.md
 
 Server: http://192.0.2.10:8794/mcp  (MCP Streamable HTTP)
 Auth:   Authorization: Bearer $BROWSER_QA_MCP_TOKEN   (token in ~/.config/opencode/agent-infra.env)
 
 Add it to my OpenCode MCP config as mcp.servers.browser-qa-mcp (type remote), then verify
-with initialize + tools/list and call the `help` tool. Tell me what it can do.</code></pre>
+with initialize + tools/list and call the `help` tool. Then make the usage rules
+always-on: copy the block from AGENT-USAGE.md into my agent's global instructions.
+For OpenCode, write it to `~/.config/opencode/instructions/agent-infra-browser-qa-mcp.md`
+and add that path to the `instructions` array in `~/.config/opencode/opencode.json`.
+For other hosts, append the delimited block to my global `AGENTS.md` (or `CLAUDE.md`
+for Claude Code), replacing any existing block between the
+`agent-infra:browser-qa-mcp:start` / `agent-infra:browser-qa-mcp:end` markers. Confirm the instruction
+file is loaded and call `help`.</code></pre>
       </article>
 
       <!-- PROJECTS:SECTIONS -->
@@ -269,17 +317,26 @@ with initialize + tools/list and call the `help` tool. Tell me what it can do.</
     <section id="install">
       <h2>Ask your agent to install a service</h2>
       <p>Each project card carries the exact prompt to paste to your coding agent. All six services share this shape, and every <code>INSTALL.md</code> also carries an <strong>Offboarding</strong> checklist — the mirror of these steps:</p>
+      <p>Connected is not used: every service also ships an <strong>agent usage contract</strong> (its MCP <code>instructions</code> and tool descriptions carry the triggers, plus a root <code>AGENT-USAGE.md</code> the prompt makes always-on). Combined contract: <a href="https://github.com/niels-emmer/agent-infra/blob/main/docs/AGENT-USAGE.md">docs/AGENT-USAGE.md</a> · installable suite skill: <a href="https://github.com/niels-emmer/agent-infra/blob/main/skills/agent-infra-services/SKILL.md">agent-infra-services</a>.</p>
       <pre><code>Install the agent-infra &lt;Name&gt; MCP server for me.
 
 Read these first:
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-&lt;name&gt;/main/INSTALL.md
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-&lt;name&gt;/main/API.md
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-&lt;name&gt;/main/AGENT-USAGE.md
 
 Server: http://192.0.2.10:&lt;port&gt;/mcp  (MCP Streamable HTTP)
 Auth:   Authorization: Bearer $&lt;NAME&gt;_MCP_TOKEN   (token in ~/.config/opencode/agent-infra.env)
 
 Add it to my OpenCode MCP config as mcp.servers.&lt;name&gt; (type remote), then verify
-with initialize + tools/list and call the `help` tool. Tell me what it can do.</code></pre>
+with initialize + tools/list and call the `help` tool. Then make the usage rules
+always-on: copy the block from AGENT-USAGE.md into my agent's global instructions.
+For OpenCode, write it to `~/.config/opencode/instructions/agent-infra-&lt;name&gt;.md`
+and add that path to the `instructions` array in `~/.config/opencode/opencode.json`.
+For other hosts, append the delimited block to my global `AGENTS.md` (or `CLAUDE.md`
+for Claude Code), replacing any existing block between the
+`agent-infra:&lt;name&gt;:start` / `agent-infra:&lt;name&gt;:end` markers. Confirm the instruction
+file is loaded and call `help`.</code></pre>
     </section>
   </main>
 

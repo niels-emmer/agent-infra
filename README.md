@@ -40,17 +40,35 @@ Install the agent-infra <Name> MCP server for me.
 Read these first:
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-<name>/main/INSTALL.md
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-<name>/main/API.md
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-<name>/main/AGENT-USAGE.md
 
 Server: http://192.0.2.10:<port>/mcp  (MCP Streamable HTTP)
 Auth:   Authorization: Bearer $<NAME>_MCP_TOKEN   (token in ~/.config/opencode/agent-infra.env)
 
 Add it to my OpenCode MCP config as mcp.servers.<name> (type remote), then verify
-with initialize + tools/list and call the `help` tool. Tell me what it can do.
+with initialize + tools/list and call the `help` tool. Then make the usage rules
+always-on: copy the block from AGENT-USAGE.md into my agent's global instructions.
+For OpenCode, write it to `~/.config/opencode/instructions/agent-infra-<name>.md`
+and add that path to the `instructions` array in `~/.config/opencode/opencode.json`.
+For other hosts, append the delimited block to my global `AGENTS.md` (or `CLAUDE.md`
+for Claude Code), replacing any existing block between the
+`agent-infra:<name>:start` / `agent-infra:<name>:end` markers. Confirm the
+instruction file is loaded and call `help`.
 ```
+
+## Agent usage contract
+
+Connected is not used. Every service ships its **when-to-use** triggers in three places:
+
+1. **MCP layer (universal)** — `initialize.instructions` and the tool descriptions, so any MCP host sees them as soon as the server is connected; `help` returns the full recipe.
+2. **Always-on layer** — a root `AGENT-USAGE.md` per service (wrapped in `<!-- agent-infra:<name>:start -->` / `<!-- agent-infra:<name>:end -->` markers) that the install prompt merges into the user's global instructions (OpenCode `instructions` array or `AGENTS.md` / `CLAUDE.md`).
+3. **Suite skill (optional)** — [`skills/agent-infra-services/SKILL.md`](skills/agent-infra-services/SKILL.md) as one installable skill.
+
+The combined contract and install instructions: [docs/AGENT-USAGE.md](docs/AGENT-USAGE.md).
 
 ## Offboarding
 
-Every `INSTALL.md` ends with an **Offboarding** section — the mirror of onboarding: remove the OpenCode server entry and token, the NanoClaw bridge entry and token file, the keyward backend and token file, the atlas entry, the host container/volume/image, and the gbrain/environment bookkeeping. The shared checklist is in [docs/CONVENTIONS.md](docs/CONVENTIONS.md#offboarding-mirror-of-onboarding--in-every-installmd).
+Every `INSTALL.md` ends with an **Offboarding** section — the mirror of onboarding: remove the OpenCode server entry and token, the usage-rules file/block, the NanoClaw bridge entry and token file, the keyward backend and token file, the atlas entry, the host container/volume/image, and the gbrain/environment bookkeeping. The shared checklist is in [docs/CONVENTIONS.md](docs/CONVENTIONS.md#offboarding-mirror-of-onboarding--in-every-installmd).
 
 ## Development
 

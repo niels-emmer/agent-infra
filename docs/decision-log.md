@@ -89,3 +89,16 @@
 - **Onboarding/offboarding:** `INSTALL.md` prompt now matches the suite exactly (agent-infra wording, `agent-infra-browser-qa-mcp` URLs, `$BROWSER_QA_MCP_TOKEN` in `agent-infra.env`, verify with `help`); every service's `INSTALL.md` (all six) gained an **Offboarding** section and CONVENTIONS gained the shared checklist.
 - **Site:** browser-qa-mcp section links/port/prompt updated; "predates the suite / documented exception" wording removed (only the stack note remains: TypeScript/Node + Playwright).
 
+
+## 2026-12-28 — agent usage contract (MCP layer + AGENT-USAGE.md + install prompt)
+
+**Context:** the six services were connected to the workstation's OpenCode sessions but no instruction told agents *when* to call them, so they went unused (claimd never claimed, blackbox got no PR/CI/deploy signals, browser-qa-mcp was skipped on UI work).
+
+**Decision — three layers, per-service ownership, no cross-service coupling:**
+1. **MCP layer (universal):** every service's `initialize.instructions`, `help` (`## When to use`) and tool descriptions state *when to call*; this reaches any MCP host with zero extra install. Tool descriptions are the one surface every MCP client delivers to the model.
+2. **Always-on layer (install-time):** each service repo ships a root `AGENT-USAGE.md` wrapped in `<!-- agent-infra:<name>:start -->` / `<!-- agent-infra:<name>:end -->` markers with the same triggers and tool flow; `INSTALL.md`'s prompt (and the site prompt) tells the installing agent to make it permanent — OpenCode: `~/.config/opencode/instructions/agent-infra-<name>.md` + add to `opencode.json` `instructions`; other hosts: append the delimited block to global `AGENTS.md` (or `CLAUDE.md` for Claude Code), replacing any existing block. Users installing one service get only that service's obligation; offboarding removes the file/block.
+3. **Suite layer:** `docs/AGENT-USAGE.md` combines the contract and install instructions; `skills/agent-infra-services/SKILL.md` is an optional combined skill. Skills are model-invoked, so they complement but do not replace the always-on layer.
+
+**Rejected:** README-only (agents only read it if pointed at); skill-only (not guaranteed to fire for "claim before editing"); umbrella-only instructions (users who install one service never see them); automatic global-instruction edits by the service (no host access at runtime).
+
+**Invariant:** MCP `instructions` / tool descriptions / `help` / `AGENT-USAGE.md` / `INSTALL.md` / site prompt / this doc and `CONVENTIONS.md` change together when a trigger or tool changes.

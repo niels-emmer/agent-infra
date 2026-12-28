@@ -39,6 +39,7 @@ Binary = project name. Docker image + container = `agent-infra-<name>`. Host dep
 ## MCP
 
 - `initialize`: serverInfo `{name, version}`, non-empty `instructions`; every service has a `help` tool returning the usage guide.
+- **Usage triggers everywhere:** `initialize.instructions` and the tool descriptions must state **when to call** the service/tool (not only what it does); `help` carries the full `When to use` recipe. Each repo also ships a root `AGENT-USAGE.md` wrapped in `<!-- agent-infra:<name>:start -->` / `<!-- agent-infra:<name>:end -->` markers with the same contract, and `INSTALL.md`'s prompt merges it into the user's always-on instructions. The combined suite contract is [AGENT-USAGE.md](AGENT-USAGE.md). Keep the three copies in sync in the same change that alters a tool or trigger.
 - Tool names `snake_case`; args `snake_case`; results as `structuredContent` JSON + text block; errors as structured `{"error":"..."}`.
 - Stateless: no server-side sessions; `GET`/`DELETE /mcp` → 405.
 
@@ -49,7 +50,7 @@ Modules: `config`/`cli` (env, logging JSON, healthcheck, shutdown), `token` (loa
 
 ## Golden file set (per service repo)
 
-`AGENTS.md`, `README.md`, `API.md`, `INSTALL.md`, `CHANGELOG.md`, `LICENSE` (MIT), `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `.editorconfig`, `.gitignore`, `.dockerignore`, `.env.example`, `Dockerfile`, `docker-compose.yml`, `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md`, `docs/DEPLOYMENT.md`, `docs/decision-log.md`, `docs/threat-models/<name>.md`, `src/`, `tests/`, `scripts/` (if needed), `.github/workflows/ci.yml`, `.github/dependabot.yml`, optional `THIRD_PARTY.md`.
+`AGENTS.md`, `README.md`, `API.md`, `AGENT-USAGE.md`, `INSTALL.md`, `CHANGELOG.md`, `LICENSE` (MIT), `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `.editorconfig`, `.gitignore`, `.dockerignore`, `.env.example`, `Dockerfile`, `docker-compose.yml`, `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md`, `docs/DEPLOYMENT.md`, `docs/decision-log.md`, `docs/threat-models/<name>.md`, `src/`, `tests/`, `scripts/` (if needed), `.github/workflows/ci.yml`, `.github/dependabot.yml`, optional `THIRD_PARTY.md`.
 
 ## CI / release / commits
 
@@ -83,22 +84,31 @@ Install the agent-infra <Name> MCP server for me.
 Read these first:
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-<name>/main/INSTALL.md
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-<name>/main/API.md
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-<name>/main/AGENT-USAGE.md
 
 Server: http://192.0.2.10:<port>/mcp  (MCP Streamable HTTP)
 Auth:   Authorization: Bearer $<NAME>_MCP_TOKEN   (token in ~/.config/opencode/agent-infra.env)
 
 Add it to my OpenCode MCP config as mcp.servers.<name> (type remote), then verify
-with initialize + tools/list and call the `help` tool. Tell me what it can do.
+with initialize + tools/list and call the `help` tool. Then make the usage rules
+always-on: copy the block from AGENT-USAGE.md into my agent's global instructions.
+For OpenCode, write it to `~/.config/opencode/instructions/agent-infra-<name>.md`
+and add that path to the `instructions` array in `~/.config/opencode/opencode.json`.
+For other hosts, append the delimited block to my global `AGENTS.md` (or `CLAUDE.md`
+for Claude Code), replacing any existing block between the
+`agent-infra:<name>:start` / `agent-infra:<name>:end` markers. Confirm the
+instruction file is loaded and call `help`.
 ```
 
 ## Offboarding (mirror of onboarding — in every `INSTALL.md`)
 
 1. **OpenCode:** remove `mcp.servers.<name>` from `~/.config/opencode/opencode.json`; delete the `<NAME>_MCP_TOKEN` line from `~/.config/opencode/agent-infra.env`; restart the OpenCode service.
-2. **NanoClaw:** `ncl groups config remove-mcp-server --id <group-id> --name <name>`; delete the token file `<name>.token` from the group folder; sync `container.json`; restart the group.
-3. **Keyward** (for every backend it fronts): remove the backend from `KEYWARD_BACKENDS` and delete `/run/secrets/<name>_token`; restart keyward. Scoped principals referencing `<backend>:*` are revoked or updated.
-4. **Atlas:** unregister the service (`DELETE /v1/services/{id}`).
-5. **Host:** `cd /home/deploy/docker/agent-infra-<name> && docker compose down`; delete the deploy dir; remove the data volume (`agent-infra-<name>-data`, where the service has one) and the image.
-6. **Bookkeeping:** remove the rows from gbrain `notes/home-lan-services` and the `agent-infra-<name>` entry from the environment snapshot.
+2. **Usage rules:** delete `~/.config/opencode/instructions/agent-infra-<name>.md` and its path from the `instructions` array in `opencode.json`, or delete the block between `agent-infra:<name>:start` / `agent-infra:<name>:end` from `AGENTS.md` / `CLAUDE.md`; remove any installed skill copy.
+3. **NanoClaw:** `ncl groups config remove-mcp-server --id <group-id> --name <name>`; delete the token file `<name>.token` from the group folder; sync `container.json`; restart the group.
+4. **Keyward** (for every backend it fronts): remove the backend from `KEYWARD_BACKENDS` and delete `/run/secrets/<name>_token`; restart keyward. Scoped principals referencing `<backend>:*` are revoked or updated.
+5. **Atlas:** unregister the service (`DELETE /v1/services/{id}`).
+6. **Host:** `cd /home/deploy/docker/agent-infra-<name> && docker compose down`; delete the deploy dir; remove the data volume (`agent-infra-<name>-data`, where the service has one) and the image.
+7. **Bookkeeping:** remove the rows from gbrain `notes/home-lan-services` and the `agent-infra-<name>` entry from the environment snapshot.
 
 ## Website
 
