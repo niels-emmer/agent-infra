@@ -183,7 +183,10 @@ environment snapshot updated. Live verification per service (healthz 200, bare `
 real call each). Two runner bugs found and fixed during live verification (see the runner repo's decision
 log: `LogConfig: none` blocks `/logs`; chunked responses were not decoded).
 
+**visor ntfy (same day):** `NTFY_URL` + `NTFY_TOPIC` are set in the host `.env` — an anonymous ntfy
+ topic (URL + topic recorded only there, never in this public repo); verified: a test approval reached ntfy
+ and `notified` flipped to true, with `detail` excluded from the message.
+
 **Follow-ups:** add the four to NanoClaw via the shared stdio bridge (`ncl groups config add-mcp-server`;
-not done — no restart needed for OpenCode until its next service start); configure `NTFY_URL`/`NTFY_TOPIC`
-for visor if an ntfy endpoint is added; server's own `opencode.json` has no `mcp.servers` entries (left
-untouched).
+not done — no restart needed for OpenCode until its next service start); the server's own `opencode.json`
+has no `mcp.servers` entries (left untouched).
