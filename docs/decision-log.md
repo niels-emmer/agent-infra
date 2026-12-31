@@ -174,6 +174,16 @@ public (kluis is PUBLIC-only).
   bracketing, bad args, invalid JSON, token non-disclosure); `ALL-IN-ONE.md` prompt drift test. CI `site` job
   runs both test files.
 
-**Follow-ups:** deploy the four on server (dockerproxy sidecars for seer/runner; pre-pull runner images),
-register in keyward (token files in `agent-infra-tokens/`), register in atlas, extend the loopback relay port
-map (18795–18798), add the four to NanoClaw via the shared stdio bridge, update the environment snapshot.
+**Deployed 2026-12-31 (server, 192.0.2.10):** all four containers + their sidecars up and healthy
+(`agent-infra-seer-dockerproxy` GET-only; `agent-infra-runner-dockerproxy` CONTAINERS=1 POST=1;
+`RUNNER_IMAGES=debian:bookworm-slim,alpine:latest,python:3.13-alpine` pre-pulled); tokens in host `.env` +
+`agent-infra-tokens/<name>_token`; keyward recreated with nine backends; atlas entries registered; loopback
+relay extended to 18795–18798; Mac `opencode.json` has four more `mcp.servers` + four instruction files;
+environment snapshot updated. Live verification per service (healthz 200, bare `/mcp` 401, tools/list, one
+real call each). Two runner bugs found and fixed during live verification (see the runner repo's decision
+log: `LogConfig: none` blocks `/logs`; chunked responses were not decoded).
+
+**Follow-ups:** add the four to NanoClaw via the shared stdio bridge (`ncl groups config add-mcp-server`;
+not done — no restart needed for OpenCode until its next service start); configure `NTFY_URL`/`NTFY_TOPIC`
+for visor if an ntfy endpoint is added; server's own `opencode.json` has no `mcp.servers` entries (left
+untouched).
