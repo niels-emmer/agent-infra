@@ -76,5 +76,5 @@ jobs:
           test -f site/app.js
           grep -q '<title>agent-infra' site/index.html
           node --check site/app.js
-      - name: Test site configurator
-        run: node --test tests/site-app.test.js
+      - name: Test site configurator + all-in-one installer
+        run: node --test tests/site-app.test.js tests/install-all.test.js

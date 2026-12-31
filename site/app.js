@@ -38,6 +38,10 @@
     signalhub: { service: "signalhub", port: "8792", env: "SIGNALHUB_MCP_TOKEN" },
     blackbox: { service: "blackbox", port: "8793", env: "BLACKBOX_MCP_TOKEN" },
     "browser-qa-mcp": { service: "browser-qa-mcp", port: "8794", env: "BROWSER_QA_MCP_TOKEN" },
+    shelf: { service: "shelf", port: "8795", env: "SHELF_MCP_TOKEN" },
+    visor: { service: "visor", port: "8796", env: "VISOR_MCP_TOKEN" },
+    seer: { service: "seer", port: "8797", env: "SEER_MCP_TOKEN" },
+    runner: { service: "runner", port: "8798", env: "RUNNER_MCP_TOKEN" },
   };
 
   var TEMPLATE_SPEC = { service: "<name>", port: "<port>", env: "<NAME>_MCP_TOKEN" };
@@ -186,6 +190,122 @@
       );
     }
     return lines.join("\n");
+  }
+
+  /* Wrap a list of "name port" items into comma-separated lines of at most
+   * `width` characters (the final line has no trailing comma). */
+  function wrapServiceList(items, width) {
+    var limit = width || 68;
+    var lines = [];
+    var current = "";
+    for (var i = 0; i < items.length; i += 1) {
+      var piece = items[i] + (i < items.length - 1 ? "," : "");
+      if (current && current.length + 1 + piece.length > limit) {
+        lines.push(current);
+        current = piece;
+      } else {
+        current = current ? current + " " + piece : piece;
+      }
+    }
+    if (current) lines.push(current);
+    return lines;
+  }
+
+  /* Build the all-in-one install prompt: deploy, connect and integrate the
+   * whole suite for one agent and host. */
+  function buildAllInOne(agent, host) {
+    var a = Object.prototype.hasOwnProperty.call(AGENTS, agent) ? agent : DEFAULT_AGENT;
+    var hostDisplay = host;
+    var hostRaw = host.replace(/^\[|\]$/g, "");
+    var to = a === "generic" ? "my coding agent" : "my " + AGENTS[a].label + " agent";
+    var serviceLines = wrapServiceList(
+      Object.keys(SERVICES).map(function (name) {
+        return name + " " + SERVICES[name].port;
+      })
+    );
+
+    var lines = [
+      "Install the whole agent-infra suite for me and connect it to " + to + ".",
+      "",
+      "Read these first:",
+      "- " + SUITE_DOCS + "/ALL-IN-ONE.md",
+      "- " + SUITE_DOCS + "/docs/CONVENTIONS.md",
+      "- " + SUITE_DOCS + "/docs/AGENT-USAGE.md",
+      "",
+      "Server: " + hostDisplay + "  (ten MCP services, one port each):",
+    ].concat(serviceLines);
+
+    lines.push(
+      "",
+      "Each service is its own public repo niels-emmer/agent-infra-<name> with",
+      "INSTALL.md, API.md, AGENT-USAGE.md and docs/DEPLOYMENT.md; raw files live at",
+      "https://raw.githubusercontent.com/niels-emmer/agent-infra-<name>/main/.",
+      "",
+      "For every service, in this order:",
+      "1. Read its INSTALL.md and docs/DEPLOYMENT.md. Deploy it on my server at " + hostDisplay,
+      "   if it is not already running there.",
+      "2. Generate its bearer token (openssl rand -hex 32); store it in the host .env",
+      "   and as $<NAME>_MCP_TOKEN in the client's environment (OpenCode:",
+      "   ~/.config/opencode/agent-infra.env, mode 600)."
+    );
+
+    if (a === "opencode") {
+      lines.push(
+        "3. Add it to my OpenCode MCP config as mcp.servers.<name> (type remote).",
+        "4. Save its AGENT-USAGE.md block to",
+        "   ~/.config/opencode/instructions/agent-infra-<name>.md and add that path to",
+        "   the `instructions` array in ~/.config/opencode/opencode.json.",
+        "5. Verify with initialize + tools/list and call the `help` tool."
+      );
+    } else if (a === "nanoclaw") {
+      lines.push(
+        "3. Register it with my NanoClaw bot via the shared stdio bridge",
+        "   (agent-infra-mcp-stdio.mjs with AGENT_INFRA_MCP_NAME, AGENT_INFRA_MCP_URL,",
+        "   AGENT_INFRA_MCP_TOKEN and NO_PROXY=" + hostRaw + ") — not a plain type:http",
+        "   entry. Token in the group folder's <name>.token (mode 600).",
+        "4. Append its AGENT-USAGE.md block (between agent-infra:<name>:start and",
+        "   agent-infra:<name>:end) to the group's CLAUDE.md.",
+        "5. Verify with initialize + tools/list and call the `help` tool."
+      );
+    } else if (a === "claude") {
+      lines.push(
+        "3. Add it to Claude Code at user scope:",
+        "   claude mcp add --transport http --scope user <name> \\",
+        "     http://" + hostDisplay + ":<port>/mcp --header \"Authorization: Bearer $<NAME>_MCP_TOKEN\"",
+        "4. Append its AGENT-USAGE.md block (between agent-infra:<name>:start and",
+        "   agent-infra:<name>:end) to ~/.claude/CLAUDE.md.",
+        "5. Verify with `claude mcp list` (or /mcp inside Claude Code), then call `help`."
+      );
+    } else {
+      lines.push(
+        "3. Connect it to my agent as a remote HTTP MCP server (Streamable HTTP) using",
+        "   that host's own MCP configuration format, with header",
+        "   `Authorization: Bearer $<NAME>_MCP_TOKEN`.",
+        "4. Append its AGENT-USAGE.md block (between agent-infra:<name>:start and",
+        "   agent-infra:<name>:end) to my global AGENTS.md.",
+        "5. Verify with initialize + tools/list and call the `help` tool."
+      );
+    }
+
+    lines.push(
+      "",
+      "After all services:",
+      "- Deploy nothing that is already healthy; reuse a service that is already running.",
+      "- Register every service in atlas and keyward (see docs/AGENT-USAGE.md).",
+      "- Keep the usage rules always-on — they are what makes the agent actually call",
+      "  these services: connected is not used.",
+      "- Report what is running, what is not, and anything you could not verify."
+    );
+    return lines.join("\n");
+  }
+
+  /* The one-line terminal installer (wires an existing suite into OpenCode). */
+  function installAllScript(host) {
+    var hostRaw = String(host).replace(/^\[|\]$/g, "");
+    return (
+      "curl -fsSL " + SUITE_DOCS + "/scripts/install-all.sh \\\n" +
+      "  | bash -s -- --host " + hostRaw
+    );
   }
 
   function normalizeTheme(value) {
@@ -412,6 +532,14 @@
           prompt.textContent = buildPrompt(spec, state.agent, state.hostDisplay, true);
         }
       }
+      var allPrompt = document.getElementById("prompt-all");
+      if (allPrompt) {
+        allPrompt.textContent = buildAllInOne(state.agent, state.hostDisplay);
+      }
+      var allScript = document.getElementById("install-all-script");
+      if (allScript) {
+        allScript.textContent = installAllScript(state.hostDisplay);
+      }
       if (agentHint) agentHint.textContent = agent.hint;
       if (statusAgent) statusAgent.textContent = agent.label;
       if (statusHost) statusHost.textContent = state.hostDisplay;
@@ -514,7 +642,9 @@
       SERVICES: SERVICES,
       TEMPLATE_SPEC: TEMPLATE_SPEC,
       THEME_KEY: THEME_KEY,
+      buildAllInOne: buildAllInOne,
       buildPrompt: buildPrompt,
+      installAllScript: installAllScript,
       normalizeHost: normalizeHost,
       normalizeTheme: normalizeTheme,
     };

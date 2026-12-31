@@ -129,3 +129,51 @@
 - **Issue:** after the polish deploy the live page paired the new HTML with a cached old `styles.css`/`app.js` in a returning browser (GitHub Pages `cache-control: max-age=600`, unchanged asset URLs): theme switcher unstyled, wrapping, and inert. Fresh browser-qa contexts never hit the cache.
 - **Decision:** reference `styles.css?v=<10-char sha256>` and `app.js?v=<10-char sha256>` in `site/index.html`; `tests/site-app.test.js` asserts both hashes match the files, so any edit without bumping fails CI. Recorded in `docs/CONVENTIONS.md` §Website and `AGENTS.md`.
 - **Note:** HTML itself can still be cached ~10 min; a reload picks up the hashed asset URLs.
+
+## 2026-12-31 — four new services (shelf, visor, seer, runner) + all-in-one install
+
+**Context:** the six-service suite (claimd, atlas, keyward, signalhub, blackbox, browser-qa-mcp) is in use and
+the remaining agent workflow gaps were: shared files (every service produces artefacts that only live in tmp
+dirs or a 1 MiB tool response), human consent for irreversible steps (chat / blocking CYD ask; no record, no
+proof), reading container logs (ssh + docker logs by hand), and a clean-room sandbox for code that is not
+public (kluis is PUBLIC-only).
+
+**Decision:** add four services on the same contract (ports 8795–8798, own repos, golden file set,
+`kit-v0.1.2` unchanged, golden prompt), and ship an all-in-one install page/section.
+
+- **shelf** — content-addressed (sha256) blob store: SQLite metadata + `/data/blobs/<sha>`; quota instead of
+  eviction; TTL 1–30 days; attachment-only downloads with `CSP: sandbox`; only inline-safe content types keep
+  their stored type (HTML/SVG/XML → `application/octet-stream`); `PUT /v1/blobs` (raw, cap `MAX_BLOB_BYTES`
+  + 4 KiB) and `POST /v1/blobs` (JSON base64, 2 MiB); MCP `get_blob` inlines only ≤1 MiB. Rejected: name-keyed
+  store, LRU eviction, rendering stored content.
+- **visor** — durable approval broker: SQLite state machine (`pending → approved|denied|cancelled|expired`),
+  fingerprint `sha256(action + "\n" + detail)` verified by `verify_approval`, `await_approval` ≤25 s chunks,
+  `MAX_PENDING` cap, optional ntfy push (body carries id/action/owner/reason only — never `detail`; background
+  with timeout; request never fails on it) + pull queue (`list_approvals`). Rejected: signalhub coupling,
+  pull-only, a separate human identity (token = authority; CLI is the human path). Risks recorded AR-1..AR-4.
+- **seer** — read-only log query via a GET-only `docker-socket-proxy` sidecar (`CONTAINERS=1`, `POST=0`),
+  stateless (no SQLite/volume — documented deviation), strict frame demux with raw-text fallback, timestamp
+  strip, regex filter (`regex` crate ≤200 chars), `errors` preset, caps (2000 lines / 256 KiB newest-kept).
+  `GET`/`DELETE /mcp` explicitly 405 (rmcp's streamable service answers 400 otherwise).
+- **runner** — sandbox executor via a dedicated write-capable containers-only proxy sidecar (`CONTAINERS=1`,
+  `POST=1`). `RUNNER_IMAGES` required (fail-closed, pre-pulled); container spec is a pure tested function
+  (`spec.rs`) — network none, cap_drop ALL, no-new-privileges, memory/nano-cpus/pids, LogConfig none, tmpfs,
+  uid 10001, no binds/ports/devices; `cmd` argv (no shell), literal `env`, `files` tar via
+  `PUT /containers/{id}/archive` into `/work`, `stdin` as `/work/.runner-stdin` (no hijacked attach through
+  the proxy); poll inspect → kill on deadline → logs demux → always delete; SQLite ledger without
+  stdout/stderr. Rejected: mounting the socket into runner, passing raw Docker JSON, pulling images.
+- **All-in-one install:** `ALL-IN-ONE.md` + README section + site section with (a) one prompt
+  (`buildAllInOne` in `site/app.js`) that deploys, wires and integrates the whole suite for OpenCode,
+  NanoClaw, Claude Code or a generic AGENTS.md host, and (b) `scripts/install-all.sh` — an idempotent,
+  OpenCode-client-only installer (`mcp.servers.<name>`, `AGENT-USAGE.md` → instruction files, `instructions`
+  array; backs up `opencode.json`; skips services without a token; never prints a token value; does NOT
+  deploy). Rejected: a deploy script (host-specific, needs tokens/root; the prompt already covers it).
+- **Tests/conventions:** site configurator extended to ten services + all-in-one prompt/script blocks; baked
+  prompt drift assertions for `prompt-all` and the installer line; `tests/install-all.test.js` runs the shell
+  script against a temp HOME and `file://` fixture (wiring, idempotence, missing tokens, env tokens, IPv6
+  bracketing, bad args, invalid JSON, token non-disclosure); `ALL-IN-ONE.md` prompt drift test. CI `site` job
+  runs both test files.
+
+**Follow-ups:** deploy the four on server (dockerproxy sidecars for seer/runner; pre-pull runner images),
+register in keyward (token files in `agent-infra-tokens/`), register in atlas, extend the loopback relay port
+map (18795–18798), add the four to NanoClaw via the shared stdio bridge, update the environment snapshot.

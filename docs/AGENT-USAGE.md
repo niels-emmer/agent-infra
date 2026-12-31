@@ -1,6 +1,6 @@
 # Agent usage contract
 
-Six MCP services, one job each — **being connected is not being used**. This page
+Ten MCP services, one job each — **being connected is not being used**. This page
 tells an agent when to call which service, and how to make those rules stick in any
 coding session.
 
@@ -128,6 +128,74 @@ Repo: <https://github.com/niels-emmer/agent-infra-browser-qa-mcp> · contract:
 - **Fallback:** say "rendered check: not possible"; never claim a page was checked
   without it.
 
+### shelf — the shared place for files
+
+Repo: <https://github.com/niels-emmer/agent-infra-shelf> · contract:
+[AGENT-USAGE.md](https://github.com/niels-emmer/agent-infra-shelf/blob/main/AGENT-USAGE.md)
+
+- **Use when:** a file must outlive the tool response or be shared between agents or
+  sessions (screenshots, diagrams, PDFs, test reports, tarballs), or when you need an
+  earlier artefact again.
+- **Flow:** `put_blob(content_base64, filename?, content_type?, labels?, ttl_seconds?,
+  owner?)` → `{sha256, url, created}`; `get_blob(sha256, include_content?)` (content inline
+  only ≤ 1 MiB); `list_blobs(label?, owner?, limit?)`; `delete_blob(sha256)`; `stats`.
+  Large uploads use `PUT /v1/blobs` (raw bytes).
+- **Rules:** content-addressed (same bytes → same sha256); never store secrets or
+  credential material — every token holder can read any blob; downloads are attachments
+  and HTML/SVG/XML are served as `application/octet-stream`.
+- **Fallback:** say shelf is unavailable; leave the file where the caller can reach it and
+  report the gap.
+
+### visor — ask the human before the irreversible step
+
+Repo: <https://github.com/niels-emmer/agent-infra-visor> · contract:
+[AGENT-USAGE.md](https://github.com/niels-emmer/agent-infra-visor/blob/main/AGENT-USAGE.md)
+
+- **Use when:** before a risky or irreversible action — push, deploy, publish, spend,
+  delete — that needs a human yes; and before relying on an old approval.
+- **Flow:** `request_approval(action, owner, reason?, detail?, ttl_seconds?)` →
+  `await_approval(id)` (≤ 25 s per wait; re-await or check again) → on `approved` do exactly
+  the approved action; on `denied`/`expired`/`cancelled` stop and report who decided.
+  `verify_approval(id, action, detail?)` proves the exact action was approved (fingerprint).
+- **Rules:** never put secrets in action/detail/reason; anyone with the token can decide;
+  the human path is `visor decide <id> approved|denied --by <name>` (ntfy push when
+  configured).
+- **Fallback:** say visor is unavailable; do not treat silence as approval — stop and report.
+
+### seer — what is the container actually saying
+
+Repo: <https://github.com/niels-emmer/agent-infra-seer> · contract:
+[AGENT-USAGE.md](https://github.com/niels-emmer/agent-infra-seer/blob/main/AGENT-USAGE.md)
+
+- **Use when:** a container is misbehaving, crash-looping or returning 5xx — read the log
+  before guessing from source; or you need what a service logged around a deploy.
+- **Flow:** `list_sources()` → `errors(container, since_seconds?)` → `tail(container, lines?,
+  grep?)` → `search(container, pattern, since_seconds?)`. Read-only: seer never writes,
+  restarts or mutates a container.
+- **Rules:** logs may contain secrets — do not paste log content into public places or
+  commits; output is capped (2000 lines / 256 KiB, `truncated: true`); regexes ≤ 200 chars.
+- **Fallback:** say seer is unavailable; read logs another way (or ask the user) and report
+  the gap — never claim a log line you did not see.
+
+### runner — one command in a clean sandbox
+
+Repo: <https://github.com/niels-emmer/agent-infra-runner> · contract:
+[AGENT-USAGE.md](https://github.com/niels-emmer/agent-infra-runner/blob/main/AGENT-USAGE.md)
+
+- **Use when:** to verify behaviour on a clean base image, or to run an untrusted/isolated
+  snippet without touching the host — not for long-lived services or anything needing
+  network or host files.
+- **Flow:** `images()` (allowlist + limits) → `run(image, cmd, stdin?, env?, files?,
+  timeout_seconds?, owner?)` → read `exit_code`, `stdout`, `stderr`; `list_runs` /
+  `get_run` for the ledger. `stdin` arrives as `/work/.runner-stdin`; `files` are
+  materialised under `/work`.
+- **Rules:** `image` must be an exact match in `images().allowed` (pre-pulled, never
+  pulled); `cmd` is an argv array (no shell); the container has no network, no mounts, all
+  caps dropped and is always deleted; never put secrets in cmd/env/files/stdin (`cmd` is in
+  the ledger).
+- **Fallback:** say runner is unavailable; do not pretend to have run anything — fall back
+  to a local command only if the user accepts that it runs on the host, and report it.
+
 ## Moment → service map
 
 | Moment | Service | Call |
@@ -138,3 +206,7 @@ Repo: <https://github.com/niels-emmer/agent-infra-browser-qa-mcp> · contract:
 | Waiting / messaging / handoff | signalhub | `wait_for_events` / `publish` / `events_since` |
 | PR, CI, deploy, or notable note | blackbox | `record_change`; query `runs` / `changes` / `timeline` |
 | UI or live web page verification | browser-qa-mcp | `inspect_page` → `a11y` / `screenshot` / `run_flow` |
+| A file must outlive the response or be shared | shelf | `put_blob` → `get_blob` / `list_blobs` |
+| A risky step needs a human yes | visor | `request_approval` → `await_approval` → `verify_approval` |
+| A container is failing — what is it logging? | seer | `errors` / `tail` / `search` |
+| Run a command in a clean image or untrusted code | runner | `run(image, cmd, …)` → `list_runs` |

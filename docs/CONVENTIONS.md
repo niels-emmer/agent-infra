@@ -14,8 +14,20 @@ Placeholders: `server` is your Linux host, `deploy` its deploy user, and `192.0.
 | signalhub | `niels-emmer/agent-infra-signalhub` | 8792 | `SIGNALHUB_MCP_TOKEN` | `signalhub` |
 | blackbox | `niels-emmer/agent-infra-blackbox` | 8793 | `BLACKBOX_MCP_TOKEN` | `blackbox` |
 | browser-qa-mcp | `niels-emmer/agent-infra-browser-qa-mcp` | 8794 | `BROWSER_QA_MCP_TOKEN` | `browser-qa-mcp` |
+| shelf | `niels-emmer/agent-infra-shelf` | 8795 | `SHELF_MCP_TOKEN` | `shelf` |
+| visor | `niels-emmer/agent-infra-visor` | 8796 | `VISOR_MCP_TOKEN` | `visor` |
+| seer | `niels-emmer/agent-infra-seer` | 8797 | `SEER_MCP_TOKEN` | `seer` |
+| runner | `niels-emmer/agent-infra-runner` | 8798 | `RUNNER_MCP_TOKEN` | `runner` |
 
-Binary = project name. Docker image + container = `agent-infra-<name>`. Host deploy dir = `/home/deploy/docker/agent-infra-<name>`. Host port bind = `"${LAN_IP:?set LAN_IP in .env}:${PORT:-<port>}:<port>"` (`LAN_IP` is the host LAN address in `.env`; never `0.0.0.0`).
+Binary = project name. Docker image + container = `agent-infra-<name>`. Host deploy dir = `/home/deploy/docker/agent-infra-<name>`. Host port bind = `"${LAN_IP:?set LAN_IP in .env}:${PORT:-<port>}:<port>"` (`LAN_IP` is the host LAN address in `.env`; never `0.0.0.0`). Ports run 8789–8798 (8799+ free for new services).
+
+**Documented per-service deviations (in that repo's `docs/decision-log.md`):**
+
+- **browser-qa-mcp** — TypeScript/Node 22 + Playwright instead of Rust; no kit; see the paragraph below.
+- **shelf** — upload routes carry a larger body cap (`PUT /v1/blobs` = `MAX_BLOB_BYTES + 4096`; `POST /v1/blobs` additionally capped at 2 MiB in the handler); everything else stays 1 MiB.
+- **seer** — **stateless**: no SQLite and no data volume (Docker is the source of truth). Its compose stack includes a GET-only `docker-socket-proxy` sidecar (`CONTAINERS=1`, `POST=0`, socket `ro`, private network, no published ports).
+- **runner** — requires `RUNNER_IMAGES` (comma-separated allowlist of pre-pulled images, fail-closed) and ships a write-capable containers-only `docker-socket-proxy` sidecar (`CONTAINERS=1`, `POST=1`, socket `ro`, private network, no published ports). The container spec is a pure, fixed function; images are never pulled by the service.
+- **visor** — optional `NTFY_URL` + `NTFY_TOPIC` env for the human notification; no other service dependency.
 
 `browser-qa-mcp` (port 8794) is the **sixth member** of the suite and follows this contract exactly like the five Rust services: repo `niels-emmer/agent-infra-browser-qa-mcp`, container/image/network `agent-infra-browser-qa-mcp` / `agent-infra-browser-qa-mcp:latest` / `agent-infra-browser-qa-mcp-net`, deploy dir `/home/deploy/docker/agent-infra-browser-qa-mcp`, token env `BROWSER_QA_MCP_TOKEN` in `~/.config/opencode/agent-infra.env`, opencode key `browser-qa-mcp`, NanoClaw via the shared stdio bridge, keyward backend `browser-qa-mcp`. Stack exception: TypeScript/Node 22 + Playwright instead of Rust (no `agent-infra-kit`), with the matching container specifics (`node:22-bookworm-slim` stages, Chromium headless shell, `init: true`, `mem_limit: 1g`, `pids_limit: 256`, tmpfs `/tmp` 256 MB, `node -e fetch` healthcheck, no data volume).
 
@@ -65,7 +77,8 @@ Modules: `config`/`cli` (env, logging JSON, healthcheck, shutdown), `token` (loa
 - Client tokens: `~/.config/opencode/agent-infra.env` (`<NAME>_MCP_TOKEN=…`), mode 600, sourced by `~/.zshenv` (guarded `set -a; . …; set +a`).
 - `opencode.json` → `mcp.servers.<name>`: `{"type":"remote","url":"http://192.0.2.10:<port>/mcp","headers":{"Authorization":"Bearer {env:<NAME>_MCP_TOKEN>"},"disabled":false}`.
 - Do **not** `opencode service restart` during a live orchestrator session (kills sessions). Verification is via curl; registration applies on next service start.
-- After all six: register the services in NanoClaw as stdio-bridge entries via the shared bridge script (`agent-infra-mcp-stdio.mjs`; env `AGENT_INFRA_MCP_NAME`, `AGENT_INFRA_MCP_URL`, `AGENT_INFRA_MCP_TOKEN`, `NO_PROXY`/`no_proxy`), added with the NanoClaw DB CLI (`ncl groups config add-mcp-server`) and mirrored to `container.json`. Plain `type: http` entries collide in the container's opencode 1.4.17, which keys remote-MCP bearer headers per host.
+- After all ten: register the services in NanoClaw as stdio-bridge entries via the shared bridge script (`agent-infra-mcp-stdio.mjs`; env `AGENT_INFRA_MCP_NAME`, `AGENT_INFRA_MCP_URL`, `AGENT_INFRA_MCP_TOKEN`, `NO_PROXY`/`no_proxy`), added with the NanoClaw DB CLI (`ncl groups config add-mcp-server`) and mirrored to `container.json`. Plain `type: http` entries collide in the container's opencode 1.4.17, which keys remote-MCP bearer headers per host.
+- **All-in-one install:** `scripts/install-all.sh` (wiring an existing suite into an OpenCode client: `mcp.servers.<name>`, instruction files, `instructions` array; idempotent; token values never printed; see `ALL-IN-ONE.md`) plus the all-in-one prompt (deploy + register + integrate the whole suite). `tests/install-all.test.js` covers the script; `tests/site-app.test.js` asserts the baked all-in-one prompt in `site/index.html` and the prompt in `ALL-IN-ONE.md` equal `buildAllInOne()` in `site/app.js`.
 
 ## Container & deploy
 
@@ -76,7 +89,7 @@ Modules: `config`/`cli` (env, logging JSON, healthcheck, shutdown), `token` (loa
 
 ## Onboarding prompt (in `INSTALL.md` + website)
 
-`<NAME>` is the project name uppercased with `-` → `_` (e.g. `browser-qa-mcp` → `BROWSER_QA_MCP_TOKEN`). The same wording works for all six services.
+`<NAME>` is the project name uppercased with `-` → `_` (e.g. `browser-qa-mcp` → `BROWSER_QA_MCP_TOKEN`). The same wording works for all ten services.
 
 The canonical prompt is the OpenCode "connect" form below. The website's configurator generates variants of it: the visitor's server address in place of `192.0.2.10`, a deploy-first step linking `docs/DEPLOYMENT.md` (read by the agent when the service is not running yet), and the connect + always-on step for the chosen host — OpenCode, NanoClaw (shared stdio bridge in [Tokens & client config](#tokens--client-config)), Claude Code (`claude mcp add --transport http`, user-level `CLAUDE.md`) or a generic `AGENTS.md` host. Keep the canonical prompt, the baked default prompts in `site/index.html` and `buildPrompt()` in `site/app.js` in sync; `tests/site-app.test.js` asserts the baked defaults equal the generator output.
 
@@ -114,7 +127,7 @@ instruction file is loaded and call `help`.
 
 ## Website
 
-`site/index.html` + `site/styles.css` + `site/app.js` — static, no build, no external fonts or third-party scripts. One page: hero with a right-aligned Auto/Light/Dark theme switcher beside the meta links; a configurator for the server address and agent; a section per project (name + tagline, what it does, why you'd want it, when the agent should use it, endpoint, repo + docs links, install prompt); a moment → service table; conventions summary; footer. Pages via Actions (`.github/workflows/pages.yml`). Update the page in the same change that ships a project.
+`site/index.html` + `site/styles.css` + `site/app.js` — static, no build, no external fonts or third-party scripts. One page: hero with a right-aligned Auto/Light/Dark theme switcher beside the meta links; a configurator for the server address and agent; a section per project (name + tagline, what it does, why you'd want it, when the agent should use it, endpoint, repo + docs links, install prompt); an **All-in-one** section (the suite prompt + the one-line installer, both rewritten by the configurator); a moment → service table; conventions summary; footer. Pages via Actions (`.github/workflows/pages.yml`). Update the page in the same change that ships a project.
 
 The theme switcher sets `data-theme="light"|"dark"` on `<html>` (persisted in `localStorage`, absent = Auto). CSS carries the dark token block twice — `:root[data-theme="dark"]` for an explicit choice and `@media (prefers-color-scheme: dark) :root:not([data-theme="light"])` for Auto; keep both in sync when changing tokens.
 

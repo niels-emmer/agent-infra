@@ -1,13 +1,13 @@
 ---
 name: agent-infra-services
-description: "When to call the agent-infra suite MCP services and how to make their rules stick. USE FOR: claimd, atlas, keyward, signalhub, blackbox, browser-qa-mcp, claim before editing, lease, LAN service catalogue, service health, key or backend or connector, credentials, agent messages, wait for events, handoff, run ledger, record PR/CI/deploy, cost, who touched, rendered page check, UI verification, browser QA. DO NOT USE FOR: services you have not connected (say they are unavailable instead)."
+description: "When to call the agent-infra suite MCP services and how to make their rules stick. USE FOR: claimd, atlas, keyward, signalhub, blackbox, browser-qa-mcp, shelf, visor, seer, runner, claim before editing, lease, LAN service catalogue, service health, key or backend or connector, credentials, agent messages, wait for events, handoff, run ledger, record PR/CI/deploy, cost, who touched, rendered page check, UI verification, browser QA, share a file or artifact, store a blob, human approval, consent, read container logs, tail logs, sandbox, run a command in a clean image, clean-room check. DO NOT USE FOR: services you have not connected (say they are unavailable instead)."
 license: MIT
 compatibility: opencode
 ---
 
 # agent-infra services — use, don't just connect
 
-Six MCP services run on the home host; connect only the ones you run. Each service
+Ten MCP services run on the home host; connect only the ones you run. Each service
 also ships these triggers in its MCP `instructions`, tool descriptions, and a root
 `AGENT-USAGE.md`. If a service is not connected, say so and use the fallback; never
 pretend to have called it. **Never read, print, or ask for a token file** (`*.env`,
@@ -84,6 +84,53 @@ pretend to have called it. **Never read, print, or ask for a token file** (`*.en
   Target the local dev server or the deployed URL.
 - Unavailable → say "rendered check: not possible"; never claim a page was checked.
 
+## shelf — the shared place for files
+
+- A file must outlive the tool response or be shared between agents/sessions
+  (screenshots, diagrams, PDFs, tarballs): `put_blob(content_base64, filename?,
+  content_type?, labels?, ttl_seconds?, owner?)` → `{sha256, url, created}`; hand the
+  `sha256` or `url` on. Fetch with `get_blob(sha256, include_content?)` (content inline
+  only ≤ 1 MiB), browse with `list_blobs`, remove with `delete_blob`, check quota with
+  `stats`. Large uploads: `PUT /v1/blobs` (raw bytes).
+- Content-addressed: the same bytes always get the same sha256 (`created: false` repeats).
+- Never store secrets — every token holder can read any blob; labels/filenames are not
+  private. Downloads are attachments; HTML/SVG/XML are served as `application/octet-stream`.
+
+## visor — ask the human before the irreversible step
+
+- Before a risky or irreversible action (push, deploy, publish, spend, delete):
+  `request_approval(action, owner, reason?, detail?, ttl_seconds?)` → `await_approval(id)`
+  (≤ 25 s per wait; re-await or check again) → do exactly the approved action on
+  `approved`; on `denied`/`expired`/`cancelled` stop and report who decided.
+- `verify_approval(id, action, detail?)` proves the exact action was approved (sha256
+  fingerprint). Never put secrets in action/detail/reason. Anyone with the token can
+  decide — the human path is `visor decide <id> approved|denied --by <name>` (ntfy push
+  when configured); a pending request is not an approval.
+- Unavailable → say so; never treat silence as approval.
+
+## seer — what is the container actually saying
+
+- A container is misbehaving, crash-looping or returning 5xx: `list_sources()` →
+  `errors(container, since_seconds?)` → `tail(container, lines?, grep?)` →
+  `search(container, pattern, since_seconds?)`. Read the log before guessing from source.
+- Read-only: seer never writes, restarts or mutates a container; it is not for exec.
+  Logs may contain secrets — do not paste log content into public places or commits.
+  Output is capped (`lines` ≤ 2000, 256 KiB, `truncated: true`); regexes ≤ 200 chars.
+- Unavailable → read logs another way (or ask) and report the gap; never claim a log line
+  you did not see.
+
+## runner — one command in a clean sandbox
+
+- Verify behaviour on a clean base image or run an untrusted snippet in isolation:
+  `images()` (allowlist + limits) → `run(image, cmd, stdin?, env?, files?,
+  timeout_seconds?, owner?)` → read `exit_code`, `stdout`, `stderr`; `list_runs` /
+  `get_run` for the ledger. `stdin` arrives as `/work/.runner-stdin`; `files` under `/work`.
+- `image` must be an exact match in `images().allowed` (pre-pulled; runner never pulls);
+  `cmd` is an argv array (no shell); the container has no network, no mounts, all caps
+  dropped, is capped and always deleted. Never put secrets in cmd/env/files/stdin — `cmd`
+  is recorded in the ledger.
+- Unavailable → say so; never pretend to have run anything.
+
 ## Moment → service map
 
 | Moment | Service | Call |
@@ -94,3 +141,7 @@ pretend to have called it. **Never read, print, or ask for a token file** (`*.en
 | Waiting / messaging / handoff | signalhub | `wait_for_events` / `publish` / `events_since` |
 | PR, CI, deploy, or notable note | blackbox | `record_change`; query `runs` / `changes` / `timeline` |
 | UI or live web page verification | browser-qa-mcp | `inspect_page` → `a11y` / `screenshot` / `run_flow` |
+| A file must outlive the response or be shared | shelf | `put_blob` → `get_blob` / `list_blobs` |
+| A risky step needs a human yes | visor | `request_approval` → `await_approval` → `verify_approval` |
+| A container is failing — what is it logging? | seer | `errors` / `tail` / `search` |
+| Run a command in a clean image or untrusted code | runner | `run(image, cmd, …)` → `list_runs` |

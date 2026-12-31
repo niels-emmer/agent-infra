@@ -278,3 +278,31 @@ For project `<name>`:
 | suite/site | https://niels-emmer.github.io/agent-infra/ | — | — | https://github.com/niels-emmer/agent-infra |
 
 Common endpoints: `GET /healthz` (open), `POST /mcp`, `GET /openapi.json` (bearer), `GET /.well-known/mcp.json` (bearer, optional add-on; browser-qa-mcp does not have it — not required).
+
+### Amendment — 2026-12-31: four more services join the suite (shelf, visor, seer, runner)
+
+The suite grew from six to ten members. Same contract (CONVENTIONS), same kit (`kit-v0.1.2`,
+unchanged), same golden file set, same CI, same MIT/public repos under `niels-emmer`. Port block
+is now **8789–8798**.
+
+| # | Project | Port | Token env | What it does |
+| --- | --- | --- | --- | --- |
+| 7 | shelf | 8795 | `SHELF_MCP_TOKEN` | Content-addressed blob store for agent files: sha256-keyed bytes, metadata (content type, filename, labels, owner), optional TTL (1–2592000 s), byte quota (`MAX_BLOB_BYTES` 32 MiB / `MAX_TOTAL_BYTES` 1 GiB), attachment-only downloads + inline-safe content-type allow-list. Tools: `help`, `put_blob`, `get_blob`, `list_blobs`, `delete_blob`, `stats`. REST: `PUT`/`POST`/`GET /v1/blobs`, `GET`/`HEAD`/`DELETE /v1/blobs/{sha}`, `…/meta`, `/v1/stats`. |
+| 8 | visor | 8796 | `VISOR_MCP_TOKEN` | Durable approval broker (human-in-the-loop consent): pending→approved/denied/cancelled/expired state machine, sha256 fingerprint of `action\ndetail`, optional ntfy push (body never includes `detail`), `MAX_PENDING` back-pressure, expiry on read + 10 s sweep. Tools: `help`, `request_approval`, `get_approval`, `await_approval` (≤25 s), `list_approvals`, `decide_approval`, `cancel_approval`, `verify_approval`. REST `/v1/approvals…` (+ decide/cancel/verify). |
+| 9 | seer | 8797 | `SEER_MCP_TOKEN` | Read-only container log query via a GET-only docker-socket-proxy sidecar (`CONTAINERS=1`, `POST=0`). **Stateless — no SQLite/volume.** Demuxes Docker's multiplexed log stream (raw-text fallback), strips timestamps, regex grep/search (`regex` crate, ≤200 chars), `errors` preset, hard caps (`lines` ≤2000, `MAX_OUTPUT_BYTES` 256 KiB). Tools: `help`, `list_sources`, `tail`, `search`, `errors`. REST `/v1/sources`, `/v1/logs`, `/v1/search`. |
+| 10 | runner | 8798 | `RUNNER_MCP_TOKEN` | Clean-image sandbox executor via a dedicated write-capable containers-only docker-socket-proxy sidecar (`CONTAINERS=1`, `POST=1`). `RUNNER_IMAGES` allowlist required (pre-pulled, never pulled by the service). Fixed pure container spec: network none, cap_drop ALL, no-new-privileges, memory/nano-cpus/pids caps, LogConfig none, tmpfs /tmp, uid 10001, no binds/ports/devices; `cmd` argv (no shell), literal `env`, `files` tar into `/work`, `stdin` → `/work/.runner-stdin`; timeout→kill; container always deleted; SQLite ledger without stdout/stderr. Tools: `help`, `images`, `run`, `list_runs`, `get_run`. REST `/v1/runs`, `/v1/runs/{id}`, `/v1/images`. |
+
+**Settled in the 2026-12-31 round:** four new public repos (`niels-emmer/agent-infra-{shelf,visor,seer,runner}`)
+with the full golden set; deploy all four on the suite host; visor notification = optional ntfy push + pull queue
+(no inter-service secret); all-in-one install = a one-line client script (`scripts/install-all.sh`) **and** a
+single agent prompt covering deploy + register + integrate; runner accepts argv + stdin + a small file map.
+
+**Host note:** since 2026-12-29 the LAN-only suite runs on `server` (`192.0.2.10`, user `deploy`,
+deploy dirs `/home/deploy/docker/agent-infra-<name>`); the client reaches it through the loopback relay
+(`127.0.0.1:18789–18798`).
+
+**Delivered with the four services (suite repo):** README + site cards for all ten services (what/why/when),
+an **All-in-one** section on the site and in the README (`ALL-IN-ONE.md`: prompt + one-liner + flags + undo),
+configurator/extended prompts for the new services and the all-in-one blocks, CONVENTIONS identity table +
+documented deviations, `docs/AGENT-USAGE.md` + skill + moment map, this amendment, decision log, CHANGELOG,
+and tests (`tests/site-app.test.js` extended; `tests/install-all.test.js` new).

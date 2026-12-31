@@ -11,7 +11,9 @@ const {
   DEFAULT_HOST,
   SERVICES,
   TEMPLATE_SPEC,
+  buildAllInOne,
   buildPrompt,
+  installAllScript,
   normalizeHost,
   normalizeTheme,
 } = require("../site/app.js");
@@ -156,6 +158,72 @@ test("generated prompts fit the desktop code block (no line wraps or scroll)", (
       }
     }
   }
+  for (const agent of Object.keys(AGENTS)) {
+    const prompt = buildAllInOne(agent, host);
+    for (const line of prompt.split("\n")) {
+      assert.ok(
+        line.length <= 105,
+        `all-in-one/${agent}: line is ${line.length} chars: ${line}`
+      );
+    }
+    for (const line of installAllScript(host).split("\n")) {
+      assert.ok(
+        line.length <= 105,
+        `install-all-script/${agent}: line is ${line.length} chars: ${line}`
+      );
+    }
+  }
+});
+
+test("the all-in-one prompt covers every service and each agent's connect steps", () => {
+  const host = "192.168.1.50";
+  for (const [id, spec] of Object.entries(SERVICES)) {
+    const opencode = buildAllInOne("opencode", host);
+    assert.ok(opencode.includes(`${id} ${spec.port}`), `all-in-one lists ${id}`);
+    assert.ok(opencode.includes("ALL-IN-ONE.md"));
+    assert.ok(opencode.includes("docs/AGENT-USAGE.md"));
+    assert.ok(opencode.includes("$<NAME>_MCP_TOKEN"));
+    assert.ok(opencode.includes("mcp.servers.<name>"));
+    assert.ok(opencode.includes("~/.config/opencode/agent-infra.env"));
+    assert.doesNotMatch(opencode, /undefined|\$\{|<port>\/mcp/);
+  }
+  const hostLine = buildAllInOne("opencode", host);
+  assert.match(hostLine, /Server: 192\.168\.1\.50 {2}\(ten MCP services, one port each\):/);
+
+  const nanoclaw = buildAllInOne("nanoclaw", host);
+  assert.match(nanoclaw, /agent-infra-mcp-stdio\.mjs/);
+  assert.match(nanoclaw, /NO_PROXY=192\.168\.1\.50/);
+  assert.match(nanoclaw, /group's CLAUDE\.md/);
+  assert.doesNotMatch(nanoclaw, /mcp\.servers\.<name>/);
+
+  const claude = buildAllInOne("claude", host);
+  assert.match(claude, /claude mcp add --transport http --scope user <name> \\/);
+  assert.match(claude, /http:\/\/192\.168\.1\.50:<port>\/mcp/);
+  assert.match(claude, /~\/\.claude\/CLAUDE\.md/);
+
+  const generic = buildAllInOne("generic", host);
+  assert.match(generic, /global AGENTS\.md/);
+  assert.match(generic, /agent-infra:<name>:start/);
+});
+
+test("ALL-IN-ONE.md carries the same default all-in-one prompt", () => {
+  const doc = fs.readFileSync(path.join(__dirname, "..", "ALL-IN-ONE.md"), "utf8");
+  assert.ok(
+    doc.includes(buildAllInOne("opencode", DEFAULT_HOST)),
+    "ALL-IN-ONE.md prompt drifted from buildAllInOne() — regenerate from site/app.js"
+  );
+  assert.ok(doc.includes("scripts/install-all.sh"));
+});
+
+test("installAllScript is a reproducible one-line-capable installer", () => {
+  const script = installAllScript("192.168.1.50");
+  assert.equal(
+    script,
+    "curl -fsSL https://raw.githubusercontent.com/niels-emmer/agent-infra/main/scripts/install-all.sh \\\n  | bash -s -- --host 192.168.1.50"
+  );
+  // IPv6 is passed bare to the installer (which brackets it in URLs itself).
+  assert.match(installAllScript("[fd00::1]"), /--host fd00::1$/);
+  assert.doesNotMatch(installAllScript("[fd00::1]"), /\[fd00::1\]/);
 });
 
 test("IPv6 hosts are bracketed in URLs and bare in NO_PROXY", () => {
@@ -192,6 +260,21 @@ test("baked default prompts in index.html match buildPrompt()", () => {
     blocks.template,
     buildPrompt(TEMPLATE_SPEC, "opencode", DEFAULT_HOST, true),
     "baked template prompt drift — regenerate from site/app.js"
+  );
+  assert.ok(blocks.all, "missing baked all-in-one prompt");
+  assert.equal(
+    blocks.all,
+    buildAllInOne("opencode", DEFAULT_HOST),
+    "baked all-in-one prompt drift — regenerate from site/app.js"
+  );
+  const scriptBlock = indexHtml.match(
+    /<code id="install-all-script">([\s\S]*?)<\/code>/
+  );
+  assert.ok(scriptBlock, "missing baked install-all script");
+  assert.equal(
+    decodeText(scriptBlock[1]),
+    installAllScript(DEFAULT_HOST),
+    "baked install-all script drift — regenerate from site/app.js"
   );
 });
 
@@ -242,7 +325,7 @@ test("index.html carries the configurator, cards and first-party assets only", (
   }
 
   const articles = [...indexHtml.matchAll(/<article\b[^>]*>/g)].map((m) => m[0]);
-  assert.equal(articles.length, 6);
+  assert.equal(articles.length, Object.keys(SERVICES).length);
   for (const tag of articles) {
     const service = (tag.match(/data-service="([^"]+)"/) || [])[1];
     const port = (tag.match(/data-port="([^"]+)"/) || [])[1];
@@ -253,7 +336,13 @@ test("index.html carries the configurator, cards and first-party assets only", (
     assert.equal(env, spec.env);
   }
 
-  assert.equal((indexHtml.match(/<h4>What it does<\/h4>/g) || []).length, 6);
-  assert.equal((indexHtml.match(/<h4>Why you&rsquo;d want it<\/h4>/g) || []).length, 6);
-  assert.equal((indexHtml.match(/<h4>When your agent uses it<\/h4>/g) || []).length, 6);
+  assert.equal((indexHtml.match(/<h4>What it does<\/h4>/g) || []).length, 10);
+  assert.equal((indexHtml.match(/<h4>Why you&rsquo;d want it<\/h4>/g) || []).length, 10);
+  assert.equal((indexHtml.match(/<h4>When your agent uses it<\/h4>/g) || []).length, 10);
+
+  // All-in-one section with the prompt and the one-line installer.
+  assert.match(indexHtml, /<section id="all-in-one">/);
+  assert.match(indexHtml, /data-copy="prompt-all"/);
+  assert.match(indexHtml, /data-copy="install-all-script"/);
+  assert.match(indexHtml, /id="install-all-script"/);
 });
