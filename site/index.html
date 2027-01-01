@@ -9,8 +9,8 @@
   <meta name="theme-color" content="#f7f3ec" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#14110d" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="agent-infra-icon.jpeg">
-  <link rel="stylesheet" href="styles.css?v=ce54dcaad8">
-  <script src="app.js?v=30eefb1064"></script>
+  <link rel="stylesheet" href="styles.css?v=151ac4c06f">
+  <script src="app.js?v=42d2c9a385"></script>
   <noscript><style>.configurator, .theme-switch { display: none; }</style></noscript>
 </head>
 <body>
@@ -51,8 +51,12 @@
 
   <main id="main">
     <section class="hero" aria-labelledby="hero-title">
+      <figure class="hero-figure">
+        <img class="banner" src="agent-infra-banner.png" width="920" height="516"
+             alt="agent-infra — built for agents and claws: LAN-only, zero UI. Ten services around a shared kit: claimd, atlas, keyward, signalhub, blackbox, browser-qa, shelf, visor, seer and runner.">
+        <figcaption>One private LAN. Ten services. Zero UI.</figcaption>
+      </figure>
       <div class="hero-copy">
-        <p class="eyebrow">agent-infra</p>
         <h1 id="hero-title">Infrastructure for agents, not people.</h1>
         <p class="lede">
           Ten small self-hosted MCP services — nine in Rust, one in TypeScript — that give coding
@@ -65,7 +69,7 @@
           <a class="btn btn-primary" href="#all-in-one">Install the whole suite</a>
           <a class="btn" href="#projects">Browse the ten services</a>
         </div>
-                <p class="meta">
+        <p class="meta">
           <a href="https://github.com/niels-emmer/agent-infra"><svg aria-hidden="true" focusable="false"><use href="#ic-code"/></svg>GitHub</a>
           <a href="https://github.com/niels-emmer/agent-infra/blob/main/ALL-IN-ONE.md"><svg aria-hidden="true" focusable="false"><use href="#ic-doc"/></svg>All-in-one</a>
           <a href="https://github.com/niels-emmer/agent-infra/blob/main/docs/AGENT-USAGE.md"><svg aria-hidden="true" focusable="false"><use href="#ic-doc"/></svg>Agent usage</a>
@@ -73,12 +77,7 @@
           <a href="https://github.com/niels-emmer/agent-infra/blob/main/CHANGELOG.md"><svg aria-hidden="true" focusable="false"><use href="#ic-doc"/></svg>Changelog</a>
         </p>
       </div>
-      <figure class="hero-figure">
-        <img class="banner" src="agent-infra-banner.png" width="920" height="516"
-             alt="agent-infra — built for agents and claws: LAN-only, zero UI. Ten services around a shared kit: claimd, atlas, keyward, signalhub, blackbox, browser-qa, shelf, visor, seer and runner.">
-        <figcaption>One private LAN. Ten services. Zero UI.</figcaption>
-      </figure>
-        <p class="hero-facts">
+      <p class="hero-facts">
           <span>10 services</span>
           <span>ports 8789&ndash;8798</span>
           <span>MCP Streamable HTTP</span>
@@ -94,7 +93,7 @@
 
       <noscript><p class="noscript-note">JavaScript is off — the examples below show the default <code>192.0.2.10</code> address and OpenCode prompts.</p></noscript>
 
-      <section class="configurator" id="setup" aria-labelledby="config-title">
+      <section class="configurator" id="setup" data-configurator aria-labelledby="config-title">
         <div class="config-head">
           <h3 id="config-title">Make the samples yours</h3>
           <p class="config-sub">Enter your home server&rsquo;s address and pick your agent — every endpoint and install prompt below updates. Nothing is sent anywhere.</p>
@@ -104,24 +103,24 @@
             <label for="server-host">Server address</label>
             <input id="server-host" name="server-host" type="text" inputmode="url" autocomplete="off"
                    autocapitalize="off" spellcheck="false" placeholder="192.0.2.10"
-                   aria-describedby="host-hint host-error">
+                   aria-describedby="host-hint host-error" data-config-host>
             <p class="field-hint" id="host-hint">LAN IP or hostname only — each service keeps its own port. Default examples use the RFC 5737 placeholder <code>192.0.2.10</code>.</p>
-            <p class="field-error" id="host-error" hidden>Enter a hostname or IP address only — no port, path or spaces (e.g. <code>192.168.1.20</code> or <code>homeserver.local</code>).</p>
+            <p class="field-error" id="host-error" data-config-error hidden>Enter a hostname or IP address only — no port, path or spaces (e.g. <code>192.168.1.20</code> or <code>homeserver.local</code>).</p>
           </div>
           <div class="field agent-field" role="group" aria-labelledby="agent-label">
             <p class="field-label" id="agent-label">Agent</p>
             <div class="agent-options">
-              <label><input type="radio" name="agent" value="opencode" checked><span>OpenCode</span></label>
-              <label><input type="radio" name="agent" value="nanoclaw"><span>NanoClaw</span></label>
-              <label><input type="radio" name="agent" value="claude"><span>Claude Code</span></label>
-              <label><input type="radio" name="agent" value="generic"><span>Other (AGENTS.md)</span></label>
+              <label><input type="radio" name="agent" value="opencode" checked data-agent-choice><span>OpenCode</span></label>
+              <label><input type="radio" name="agent" value="nanoclaw" data-agent-choice><span>NanoClaw</span></label>
+              <label><input type="radio" name="agent" value="claude" data-agent-choice><span>Claude Code</span></label>
+              <label><input type="radio" name="agent" value="generic" data-agent-choice><span>Other (AGENTS.md)</span></label>
             </div>
-            <p class="field-hint" id="agent-hint">Registers a remote MCP server as mcp.servers.&lt;name&gt; in ~/.config/opencode/opencode.json and adds the usage rules to the instructions array.</p>
+            <p class="field-hint" id="agent-hint" data-config-agent-hint>Registers a remote MCP server as mcp.servers.&lt;name&gt; in ~/.config/opencode/opencode.json and adds the usage rules to the instructions array.</p>
           </div>
         </div>
         <div class="config-foot">
-          <p class="config-status" id="config-status">Showing prompts for <strong id="status-agent">OpenCode</strong> at <code id="status-host">192.0.2.10</code><span id="status-note"> (example address)</span>.</p>
-          <button type="button" class="reset" id="config-reset" hidden>Reset to defaults</button>
+          <p class="config-status" id="config-status">Showing prompts for <strong id="status-agent" data-config-status-agent>OpenCode</strong> at <code id="status-host" data-config-status-host>192.0.2.10</code><span id="status-note" data-config-status-note> (example address)</span>.</p>
+          <button type="button" class="reset" id="config-reset" data-config-reset hidden>Reset to defaults</button>
         </div>
         <p class="visually-hidden" id="live-status" role="status" aria-live="polite"></p>
       </section>
@@ -819,6 +818,38 @@ instruction file is loaded and call `help`.</code></pre>
       <p class="kicker"><span class="kicker-num">02</span><span class="kicker-label">All-in-one</span></p>
       <h2 id="aio-title">All-in-one: install the whole suite</h2>
       <p class="section-intro">Every service stands alone, but they are built to run together — ten MCP servers on one host, one token file, one always-on usage contract. There are two ways in: hand the entire job to your agent with one prompt, or wire a suite that is already running into your OpenCode client with one terminal line.</p>
+
+      <section class="configurator" id="setup-aio" data-configurator aria-labelledby="config-title-aio">
+        <div class="config-head">
+          <h3 id="config-title-aio">Make the samples yours</h3>
+          <p class="config-sub">Enter your home server&rsquo;s address and pick your agent — the all-in-one prompt and one-line installer below update. Nothing is sent anywhere.</p>
+        </div>
+        <div class="config-grid">
+          <div class="field">
+            <label for="server-host-aio">Server address</label>
+            <input id="server-host-aio" name="server-host-aio" type="text" inputmode="url" autocomplete="off"
+                   autocapitalize="off" spellcheck="false" placeholder="192.0.2.10"
+                   aria-describedby="host-hint-aio host-error-aio" data-config-host>
+            <p class="field-hint" id="host-hint-aio">LAN IP or hostname only — each service keeps its own port. Default examples use the RFC 5737 placeholder <code>192.0.2.10</code>.</p>
+            <p class="field-error" id="host-error-aio" data-config-error hidden>Enter a hostname or IP address only — no port, path or spaces (e.g. <code>192.168.1.20</code> or <code>homeserver.local</code>).</p>
+          </div>
+          <div class="field agent-field" role="group" aria-labelledby="agent-label-aio">
+            <p class="field-label" id="agent-label-aio">Agent</p>
+            <div class="agent-options">
+              <label><input type="radio" name="agent-aio" value="opencode" checked data-agent-choice><span>OpenCode</span></label>
+              <label><input type="radio" name="agent-aio" value="nanoclaw" data-agent-choice><span>NanoClaw</span></label>
+              <label><input type="radio" name="agent-aio" value="claude" data-agent-choice><span>Claude Code</span></label>
+              <label><input type="radio" name="agent-aio" value="generic" data-agent-choice><span>Other (AGENTS.md)</span></label>
+            </div>
+            <p class="field-hint" id="agent-hint-aio" data-config-agent-hint>Registers a remote MCP server as mcp.servers.&lt;name&gt; in ~/.config/opencode/opencode.json and adds the usage rules to the instructions array.</p>
+          </div>
+        </div>
+        <div class="config-foot">
+          <p class="config-status" id="config-status-aio">Showing prompts for <strong id="status-agent-aio" data-config-status-agent>OpenCode</strong> at <code id="status-host-aio" data-config-status-host>192.0.2.10</code><span id="status-note-aio" data-config-status-note> (example address)</span>.</p>
+          <button type="button" class="reset" id="config-reset-aio" data-config-reset hidden>Reset to defaults</button>
+        </div>
+      </section>
+
       <div class="aio-grid">
         <div class="aio-copy">
           <div class="fact">

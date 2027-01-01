@@ -278,6 +278,51 @@ test("baked default prompts in index.html match buildPrompt()", () => {
   );
 });
 
+test("the hero leads with the banner and both sections carry a configurator", () => {
+  assert.doesNotMatch(indexHtml, /class="eyebrow"/);
+  assert.doesNotMatch(stylesCss, /\.eyebrow\b/);
+  assert.match(stylesCss, /grid-template-areas: "figure" "copy" "facts"/);
+
+  const hero = indexHtml.slice(
+    indexHtml.indexOf('<section class="hero"'),
+    indexHtml.indexOf('<section id="projects"')
+  );
+  const order = [
+    '<figure class="hero-figure">',
+    '<div class="hero-copy">',
+    'id="hero-title"',
+    'class="lede"',
+    'class="hero-actions"',
+    'class="hero-facts"',
+  ].map((needle) => hero.indexOf(needle));
+  assert.ok(order.every((index) => index !== -1), "hero parts present");
+  for (let i = 1; i < order.length; i += 1) {
+    assert.ok(order[i - 1] < order[i], `hero order broken at ${i}`);
+  }
+
+  const ids = [...indexHtml.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+  const dupes = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
+  assert.deepEqual(dupes, [], `duplicate ids: ${dupes.join(", ")}`);
+
+  assert.equal((indexHtml.match(/data-configurator/g) || []).length, 2);
+  assert.equal((indexHtml.match(/data-config-host/g) || []).length, 2);
+  assert.equal((indexHtml.match(/data-config-error/g) || []).length, 2);
+  assert.equal((indexHtml.match(/data-config-reset/g) || []).length, 2);
+  assert.equal((indexHtml.match(/data-agent-choice/g) || []).length, 8);
+  assert.equal((indexHtml.match(/\bname="agent"/g) || []).length, 4);
+  assert.equal((indexHtml.match(/\bname="agent-aio"/g) || []).length, 4);
+  assert.equal((indexHtml.match(/id="live-status"/g) || []).length, 1);
+
+  // In the all-in-one section the configurator sits under the section intro
+  // and above the copy/install blocks it rewrites.
+  const aio = indexHtml.slice(indexHtml.indexOf('<section id="all-in-one">'));
+  const intro = aio.indexOf('class="section-intro"');
+  const config = aio.indexOf('id="setup-aio"');
+  const grid = aio.indexOf('class="aio-grid"');
+  assert.ok(intro !== -1 && config !== -1 && grid !== -1, "all-in-one structure present");
+  assert.ok(intro < config && config < grid, "configurator sits between intro and prompts");
+});
+
 test("theme switcher exists with CSS light/dark overrides", () => {
   const choices = [...indexHtml.matchAll(/data-theme-choice="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(choices, ["auto", "light", "dark"]);

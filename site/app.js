@@ -406,20 +406,37 @@
     return ok;
   }
 
+  /* Every configurator block on the page (the services section and the
+   * all-in-one section) shares one state and writes into the same samples. */
+  function collectConfigurators() {
+    var roots = Array.prototype.slice.call(
+      document.querySelectorAll("[data-configurator]")
+    );
+    var parts = [];
+    roots.forEach(function (root) {
+      var hostInput = root.querySelector("[data-config-host]");
+      var hostError = root.querySelector("[data-config-error]");
+      if (!hostInput || !hostError) return;
+      parts.push({
+        hostInput: hostInput,
+        hostError: hostError,
+        agentHint: root.querySelector("[data-config-agent-hint]"),
+        statusAgent: root.querySelector("[data-config-status-agent]"),
+        statusHost: root.querySelector("[data-config-status-host]"),
+        statusNote: root.querySelector("[data-config-status-note]"),
+        resetButton: root.querySelector("[data-config-reset]"),
+      });
+    });
+    return parts;
+  }
+
   function init() {
-    var setup = document.getElementById("setup");
-    var hostInput = document.getElementById("server-host");
-    var hostError = document.getElementById("host-error");
-    if (!setup || !hostInput || !hostError) return;
+    var configurators = collectConfigurators();
+    if (!configurators.length) return;
 
     var radioInputs = Array.prototype.slice.call(
-      document.querySelectorAll('input[name="agent"]')
+      document.querySelectorAll("[data-agent-choice]")
     );
-    var agentHint = document.getElementById("agent-hint");
-    var statusAgent = document.getElementById("status-agent");
-    var statusHost = document.getElementById("status-host");
-    var statusNote = document.getElementById("status-note");
-    var resetButton = document.getElementById("config-reset");
     var liveStatus = document.getElementById("live-status");
 
     var state = {
@@ -473,7 +490,10 @@
           state.hostIsDefault = false;
         }
       }
-      hostInput.value = state.hostIsDefault ? "" : state.hostRaw;
+      var initialHost = state.hostIsDefault ? "" : state.hostRaw;
+      configurators.forEach(function (parts) {
+        parts.hostInput.value = initialHost;
+      });
       radioInputs.forEach(function (radio) {
         radio.checked = radio.value === state.agent;
       });
@@ -540,13 +560,29 @@
       if (allScript) {
         allScript.textContent = installAllScript(state.hostDisplay);
       }
-      if (agentHint) agentHint.textContent = agent.hint;
-      if (statusAgent) statusAgent.textContent = agent.label;
-      if (statusHost) statusHost.textContent = state.hostDisplay;
-      if (statusNote) statusNote.textContent = state.hostIsDefault ? " (example address)" : "";
-      if (resetButton) {
-        resetButton.hidden = state.hostIsDefault && state.agent === DEFAULT_AGENT;
-      }
+      var hostValue = state.hostIsDefault ? "" : state.hostRaw;
+      configurators.forEach(function (parts) {
+        if (
+          parts.hostInput !== document.activeElement &&
+          parts.hostInput.value !== hostValue
+        ) {
+          parts.hostInput.value = hostValue;
+        }
+        parts.hostInput.setAttribute("aria-invalid", state.showError ? "true" : "false");
+        parts.hostError.hidden = !state.showError;
+        if (parts.agentHint) parts.agentHint.textContent = agent.hint;
+        if (parts.statusAgent) parts.statusAgent.textContent = agent.label;
+        if (parts.statusHost) parts.statusHost.textContent = state.hostDisplay;
+        if (parts.statusNote) {
+          parts.statusNote.textContent = state.hostIsDefault ? " (example address)" : "";
+        }
+        if (parts.resetButton) {
+          parts.resetButton.hidden = state.hostIsDefault && state.agent === DEFAULT_AGENT;
+        }
+      });
+      radioInputs.forEach(function (radio) {
+        radio.checked = radio.value === state.agent;
+      });
     }
 
     function applyHost(raw, showErrorNow) {
@@ -559,26 +595,43 @@
       } else if (showErrorNow) {
         state.showError = true;
       }
-      hostInput.setAttribute("aria-invalid", state.showError ? "true" : "false");
-      hostError.hidden = !state.showError;
       render();
       if (parsed.ok) persist();
     }
 
-    hostInput.addEventListener("input", function () {
-      applyHost(hostInput.value, false);
-    });
+    configurators.forEach(function (parts) {
+      parts.hostInput.addEventListener("input", function () {
+        applyHost(parts.hostInput.value, false);
+      });
 
-    hostInput.addEventListener("change", function () {
-      applyHost(hostInput.value, true);
-      var parsed = normalizeHost(hostInput.value);
-      if (parsed.ok) {
-        if (!parsed.isDefault) hostInput.value = parsed.host;
-        announce(
-          state.hostIsDefault
-            ? "Using the example server address"
-            : "Showing prompts for " + state.hostDisplay
-        );
+      parts.hostInput.addEventListener("change", function () {
+        applyHost(parts.hostInput.value, true);
+        var parsed = normalizeHost(parts.hostInput.value);
+        if (parsed.ok) {
+          if (!parsed.isDefault) parts.hostInput.value = parsed.host;
+          announce(
+            state.hostIsDefault
+              ? "Using the example server address"
+              : "Showing prompts for " + state.hostDisplay
+          );
+        }
+      });
+
+      if (parts.resetButton) {
+        parts.resetButton.addEventListener("click", function () {
+          state.hostRaw = DEFAULT_HOST;
+          state.hostDisplay = DEFAULT_HOST;
+          state.hostIsDefault = true;
+          state.agent = DEFAULT_AGENT;
+          state.showError = false;
+          configurators.forEach(function (other) {
+            other.hostInput.value = "";
+          });
+          render();
+          persist();
+          announce("Reset to the default examples");
+          parts.hostInput.focus();
+        });
       }
     });
 
@@ -591,26 +644,6 @@
         announce("Showing " + AGENTS[state.agent].label + " prompts");
       });
     });
-
-    if (resetButton) {
-      resetButton.addEventListener("click", function () {
-        hostInput.value = "";
-        state.hostRaw = DEFAULT_HOST;
-        state.hostDisplay = DEFAULT_HOST;
-        state.hostIsDefault = true;
-        state.agent = DEFAULT_AGENT;
-        state.showError = false;
-        hostInput.setAttribute("aria-invalid", "false");
-        hostError.hidden = true;
-        radioInputs.forEach(function (radio) {
-          radio.checked = radio.value === DEFAULT_AGENT;
-        });
-        render();
-        persist();
-        announce("Reset to the default examples");
-        hostInput.focus();
-      });
-    }
 
     var copyButtons = document.querySelectorAll("[data-copy]");
     Array.prototype.forEach.call(copyButtons, function (button) {

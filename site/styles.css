@@ -372,9 +372,9 @@ h3 {
 
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.16fr) minmax(0, 0.84fr);
-  grid-template-areas: "copy figure" "facts facts";
-  gap: 2rem 3rem;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "figure" "copy" "facts";
+  gap: 1.75rem 0;
   align-items: start;
   margin-top: 2.5rem;
   margin-bottom: 3.25rem;
@@ -385,27 +385,6 @@ h3 {
 }
 
 .hero-copy { grid-area: copy; min-width: 0; }
-
-.eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin: 0 0 1.1rem;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--accent-ink);
-}
-
-.eyebrow::before {
-  content: "";
-  width: 1.4rem;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--accent);
-}
 
 .lede {
   max-width: 60ch;
@@ -481,12 +460,9 @@ h3 {
 
 .hero-facts span { white-space: nowrap; }
 
-/* The figure's top lines up with the h1, not the eyebrow: push it down by
-   the eyebrow's line box (0.78rem × 1.6) plus its 1.1rem bottom margin. */
 .hero-figure {
   grid-area: figure;
   margin: 0;
-  margin-top: calc(0.78rem * 1.6 + 1.1rem);
 }
 
 .banner {
@@ -1218,12 +1194,6 @@ footer {
 /* ---------- responsive ---------- */
 
 @media (max-width: 1080px) {
-  .hero {
-    grid-template-columns: 1fr;
-    grid-template-areas: "copy" "figure" "facts";
-  }
-
-  .hero-figure { max-width: 34rem; margin-top: 0; }
   .when ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
