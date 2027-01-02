@@ -472,6 +472,7 @@ h3 {
 
 .hero-figure figcaption {
   margin-top: 0.6rem;
+  text-align: center;
   font-family: var(--font-mono);
   font-size: 0.78rem;
   letter-spacing: 0.04em;
