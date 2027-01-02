@@ -190,3 +190,29 @@ log: `LogConfig: none` blocks `/logs`; chunked responses were not decoded).
 **Follow-ups:** add the four to NanoClaw via the shared stdio bridge (`ncl groups config add-mcp-server`;
 not done — no restart needed for OpenCode until its next service start); the server's own `opencode.json`
 has no `mcp.servers` entries (left untouched).
+
+## 2027-01-02 — hero layout pass + second configurator in the all-in-one section
+
+**Context:** the hero had an eyebrow label above the `h1` and a two-column copy/figure grid, and the
+"Make the samples yours" configurator existed only in section 01 (the suite) — a visitor who jumped
+straight to section 02 (all-in-one) met prompts still hard-coded to the example address and OpenCode.
+
+**Decision:**
+- **Hero order:** full-width banner first, then `h1` → description → buttons → meta links → facts. The
+  `eyebrow` label and its CSS are gone; the hero is a single-column grid (`"figure" "copy" "facts"`),
+  and the hero `figcaption` is centred.
+- **Second configurator:** the same block is repeated in `#all-in-one` under the section intro and above
+  the copy/install blocks. Both blocks are discovered by `[data-configurator]` (per-block `data-config-*`
+  hooks) and driven by one state in `site/app.js`, so editing either rewrites every endpoint, prompt,
+  one-line installer and the other block. The copy uses `-aio` element ids and its radios are
+  `name="agent-aio"` — a shared radio-group name would make arrow keys jump between the two sections.
+  One `#live-status` region stays in section 01.
+- **Widths:** no `max-width` caps on `.lede` or `.section-intro` (full box width); `.banner` loses its
+  border and background.
+
+**Rejected:** moving the configurator to section 02 only (visitors who read the cards first would lose
+it); cloning the block with a copy of the state (two sources of truth); a shared radio-group name
+(keyboard jumping).
+
+**Note:** `docs/CONVENTIONS.md` §Website records the dual-block rule; `tests/site-app.test.js` asserts
+the hero order, no eyebrow, unique ids, both configurators and both radio groups.
