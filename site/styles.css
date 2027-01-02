@@ -353,7 +353,6 @@ h3 {
 }
 
 .section-intro {
-  max-width: 74ch;
   margin: 0 0 1.75rem;
   font-size: 1rem;
   line-height: 1.68;
@@ -387,7 +386,6 @@ h3 {
 .hero-copy { grid-area: copy; min-width: 0; }
 
 .lede {
-  max-width: 60ch;
   margin: 0 0 1.6rem;
   font-size: 1.08rem;
   line-height: 1.62;
@@ -470,8 +468,6 @@ h3 {
   width: 100%;
   height: auto;
   border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background: var(--surface-2);
 }
 
 .hero-figure figcaption {
